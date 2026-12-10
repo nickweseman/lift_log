@@ -27,7 +27,13 @@ The work goes in phases; do one phase at a time and stop for the user's check.
   - Today screen shows plates for plate-loaded sets. Removed unused `weightLabel()`, `category()`, `syncedRevision`.
     Theme colors now all `#101218`. The README's first "V12" heading is now V11.
     Service worker cache is `pf-lift-log-v12-static`.
-- Phase 2 (new features): not started; the user will describe it.
+- Phase 2 (new features, added one request at a time; not deployed yet, ships with Phase 1.5 on "push and deploy"):
+  - 2026-12-10, order tracking for any exercise (README V13): a "Track order" checkbox in Add and Edit exercise
+    (`trackOrder`). `isChestOrder()` was renamed `tracksOrder()` (flag, else the old name rule). Turning it on
+    backfills past sessions' `orders` from notes (`backfillOrders`, `orderFromNote`; rules in docs/data-model.md).
+    `finish()` now saves the position of every tracked exercise explicitly. A dry run on the user's 2026-12-10
+    backup classified notes as intended; the chest presses' stored orders are untouched.
+    Kept like the chest presses: an untapped session defaults to SECOND / AFTER.
 
 ## Layout
 - `public/index.html`: page shell and the ordered `<script>` list.

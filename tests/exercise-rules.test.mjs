@@ -36,10 +36,47 @@ test('every starting exercise lands in at least one known category', () => {
   }
 });
 
-test('chest order applies only to chest and incline presses', () => {
-  assert.equal(app.run(`isChestOrder({name:'Chest press · Matrix'})`), true);
-  assert.equal(app.run(`isChestOrder({name:'Incline press · Hammer Strength'})`), true);
-  assert.equal(app.run(`isChestOrder({name:'Shoulder press'})`), false);
+test('order tracking defaults on for chest and incline presses only', () => {
+  assert.equal(app.run(`tracksOrder({name:'Chest press · Matrix'})`), true);
+  assert.equal(app.run(`tracksOrder({name:'Incline press · Hammer Strength'})`), true);
+  assert.equal(app.run(`tracksOrder({name:'Decline Chest Press Matrix Magnum'})`), true);
+  assert.equal(app.run(`tracksOrder({name:'Shoulder press'})`), false);
+  assert.equal(app.run(`tracksOrder(undefined)`), false);
+});
+
+test('an explicit trackOrder flag overrides the name rule', () => {
+  assert.equal(app.run(`tracksOrder({name:'Ab crunch', trackOrder: true})`), true);
+  assert.equal(app.run(`tracksOrder({name:'Chest press', trackOrder: false})`), false);
+});
+
+test('orderFromNote reads the position the user wrote', () => {
+  const cases = {
+    '1st ab': 'first',
+    '1st ab exercise': 'first',
+    'Done first this time.': 'first',
+    '2nd': 'after',
+    '2nd ab. ': 'after',
+    '2nd before lat pulldown.': 'after',
+    '3rd after biceps. Before row machine.': 'after',
+    'Done 4th instead of 3rd this time.': 'after',
+    'Last after biceps.': 'after',
+    'Always last.': 'after',
+    'Second after decline.': 'after',
+    'Third.': 'after',
+    // no position word
+    'Felt it in the back.': null,
+    'Before biceps': null,
+    '': null,
+    // set numbers and times are not positions
+    'Lots of rest before 2nd set.': null,
+    'I did 100 on accident for that first set.': null,
+    'Skipped the last set.': null,
+    'Pause for 1 second at the top.': null,
+    'Pause for 1 second. Did it second after chest.': 'after',
+  };
+  for (const [note, expected] of Object.entries(cases))
+    assert.equal(app.run(`orderFromNote(${JSON.stringify(note)})`), expected, note);
+  assert.equal(app.run('orderFromNote(undefined)'), null);
 });
 
 test('increment is 2.5 only when set to 2.5, otherwise 5', () => {

@@ -76,3 +76,9 @@ Leg press (back on floor) and hack squat now use a per-side plate picker by defa
 ## V12: Optional exercise sort order
 
 In Add/Edit Exercise, choose a rank from 1 to 10, or leave it blank (default). Ranked exercises sort before unranked ones, ascending by rank; equal ranks retain an arbitrary order. One rank applies across all workout groups an exercise belongs to. Existing exercises remain unranked until edited. Sorting is saved in the existing Netlify data model.
+
+## V13: FIRST / SECOND order tracking for any exercise
+
+Add Exercise and Edit Exercise have a **Track order** checkbox below Reps R/L. When it is on, the exercise works like the chest presses: pick FIRST or SECOND / AFTER while logging, and previous sets, PRs and regression alerts compare only with sessions done in the same position. Chest and incline presses stay on by default.
+
+Turning it on for an exercise that already has history fills in each past session's position from its note: "1st" means FIRST; "2nd", "3rd", "last" and similar mean SECOND / AFTER; no note, or a note without a position, means FIRST. Positions already saved are kept. Fix any session in History → Edit. Saved workouts now always record the position of order-tracked exercises.

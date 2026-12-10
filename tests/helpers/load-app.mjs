@@ -42,13 +42,14 @@ export function loadApp({ storage = {}, fetch, confirm = () => true, now } = {})
   const timers = [];
   const listeners = {};
   const requests = [];
+  const queries = new Map(); // selector -> fake elements returned by querySelectorAll
 
   const document = {
     getElementById(id) {
       if (!elements.has(id)) elements.set(id, fakeElement(id));
       return elements.get(id);
     },
-    querySelectorAll: () => [],
+    querySelectorAll: (selector) => queries.get(selector) || [],
     createElement: (tag) => fakeElement(tag),
     addEventListener: (type, fn) => (listeners['document:' + type] ||= []).push(fn),
     body: { classList: { add() {}, remove() {} } },
@@ -105,6 +106,7 @@ export function loadApp({ storage = {}, fetch, confirm = () => true, now } = {})
     el: (id) => document.getElementById(id),
     storage: store,
     requests,
+    queries,
     listeners,
     timers,
     flushTimers() {

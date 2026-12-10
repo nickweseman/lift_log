@@ -48,7 +48,7 @@ function todaysLogged() {
     .map(([id, rows]) => ({ id, rows: rows.filter((r) => r.logged) }))
     .filter((x) => x.rows.length);
   if (!entries.length) return '';
-  return `<div class="section">Today's logged exercises <span class="pill">${entries.length}</span></div><div class="card logged-today-list">${entries.map(({ id, rows }) => `<div class="today-entry"><div class="today-entry-copy"><b>${esc(ex(id)?.name || id)}</b><div class="tiny">${rows.length} completed set${rows.length === 1 ? '' : 's'} · ${rows.map((r) => (plateLoaded(ex(id)) ? esc(plateLabel(r) + ' / side · ' + r.reps + ' reps') : esc(fmt(r)) + ' lb')).join(' · ')}</div>${isChestOrder(ex(id) || { name: '' }) ? `<div class="tiny">${sessionOrder(id) === 'first' ? 'FIRST' : 'SECOND / AFTER'}</div>` : ''}</div><button class="btn subtle small" onclick="openEx('${id}')" aria-label="Edit today's ${esc(ex(id)?.name || id)} sets">✎ Edit</button></div>`).join('')}</div><p class="tiny">Tap Edit to adjust weights or reps, check or uncheck sets, or add or remove sets. All edits sync automatically.</p>`;
+  return `<div class="section">Today's logged exercises <span class="pill">${entries.length}</span></div><div class="card logged-today-list">${entries.map(({ id, rows }) => `<div class="today-entry"><div class="today-entry-copy"><b>${esc(ex(id)?.name || id)}</b><div class="tiny">${rows.length} completed set${rows.length === 1 ? '' : 's'} · ${rows.map((r) => (plateLoaded(ex(id)) ? esc(plateLabel(r) + ' / side · ' + r.reps + ' reps') : esc(fmt(r)) + ' lb')).join(' · ')}</div>${tracksOrder(ex(id) || { name: '' }) ? `<div class="tiny">${sessionOrder(id) === 'first' ? 'FIRST' : 'SECOND / AFTER'}</div>` : ''}</div><button class="btn subtle small" onclick="openEx('${id}')" aria-label="Edit today's ${esc(ex(id)?.name || id)} sets">✎ Edit</button></div>`).join('')}</div><p class="tiny">Tap Edit to adjust weights or reps, check or uncheck sets, or add or remove sets. All edits sync automatically.</p>`;
 }
 
 function savedToday() {
@@ -83,12 +83,16 @@ function finish() {
   for (const [id, s] of Object.entries(state.session.sets)) {
     if (s.some((x) => x.logged)) recorded[id] = structuredClone(s.filter((x) => x.logged));
   }
+  // Store the position of every order-tracked exercise explicitly, including the untapped default
+  // (SECOND / AFTER), so a saved session never depends on how a missing order is read later.
+  const orders = structuredClone(state.session.orders || {});
+  for (const id of Object.keys(recorded)) if (tracksOrder(ex(id))) orders[id] = sessionOrder(id);
   state.history.unshift({
     id: crypto.randomUUID(),
     date: new Date().toISOString(),
     category: state.category,
     sets: recorded,
-    orders: structuredClone(state.session.orders || {}),
+    orders,
     notes: structuredClone(state.session.notes),
   });
   state.session = fresh().session;

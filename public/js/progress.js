@@ -16,6 +16,22 @@ function recent(id, order = null) {
   return rows.filter((h) => (h.orders?.[id] || 'after') === order).slice(0, 3);
 }
 
+// Run when order tracking is switched ON for an exercise that already has history: every saved
+// session of it with no stored order gets one from its note (orderFromNote), and a session with no
+// note or no position word counts as FIRST (the user's rule). Stored orders are never changed.
+// Returns how many sessions were set each way.
+function backfillOrders(id) {
+  const counts = { first: 0, after: 0 };
+  for (const h of state.history) {
+    if (!h.sets?.[id] || h.orders?.[id]) continue;
+    const order = orderFromNote(h.notes?.[id]) || 'first';
+    h.orders ||= {};
+    h.orders[id] = order;
+    counts[order]++;
+  }
+  return counts;
+}
+
 function lastInfo(id) {
   const h = recent(id)[0];
   if (h)
@@ -31,7 +47,7 @@ function fmt(s) {
 }
 
 function lastDefaults(id) {
-  const rows = recent(id, isChestOrder(ex(id)) ? sessionOrder(id) : null),
+  const rows = recent(id, tracksOrder(ex(id)) ? sessionOrder(id) : null),
     fallback = recent(id),
     h = rows[0] || fallback[0],
     prev = h?.sets[id]?.filter((s) => s.logged) || [];
@@ -48,7 +64,7 @@ function lastDefaults(id) {
 }
 
 function previousBenchmark(id) {
-  const order = isChestOrder(ex(id)) ? sessionOrder(id) : null;
+  const order = tracksOrder(ex(id)) ? sessionOrder(id) : null;
   const h = recent(id, order)[0] || recent(id)[0];
   const rows = h?.sets?.[id]?.filter((x) => x.logged) || [];
   if (!rows.length) return null;

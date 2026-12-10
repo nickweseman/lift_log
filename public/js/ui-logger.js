@@ -1,7 +1,7 @@
 // Exercise logging screen: previous sets, order picker, set steppers, checkboxes (PR/regression checks), plate picker.
 
 function historyBlock(id) {
-  const order = isChestOrder(ex(id)) ? sessionOrder(id) : null,
+  const order = tracksOrder(ex(id)) ? sessionOrder(id) : null,
     prev = recent(id, order),
     fallback = ex(id).previous;
   const all = recent(id);
@@ -29,7 +29,7 @@ function historyBlock(id) {
 }
 
 function orderPicker(e) {
-  if (!isChestOrder(e)) return '';
+  if (!tracksOrder(e)) return '';
   return `<div class="section">Exercise order</div><div class="grid"><button class="group ${sessionOrder(e.id) === 'first' ? 'active' : ''}" onclick="setOrder('${e.id}','first')"><strong>FIRST</strong><span>Fresh · full strength</span></button><button class="group ${sessionOrder(e.id) === 'after' ? 'active' : ''}" onclick="setOrder('${e.id}','after')"><strong>SECOND / AFTER</strong><span>Second, third, etc.</span></button></div>`;
 }
 
@@ -120,7 +120,7 @@ function toggle(id, i) {
   row.logged = !row.logged;
   if (!wasLogged && benchmark) {
     const pr = (state.session.prCelebrated ||= {});
-    const identifier = id + ':' + (isChestOrder(ex(id)) ? sessionOrder(id) : 'all');
+    const identifier = id + ':' + (tracksOrder(ex(id)) ? sessionOrder(id) : 'all');
     const tracked = (pr[identifier] ||= { weight: benchmark.top, reps: 0, warning: null });
     const weight = Number(row.weight);
     if (weight > benchmark.top && weight > tracked.weight) {

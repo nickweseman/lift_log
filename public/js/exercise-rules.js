@@ -15,8 +15,27 @@ function groups(e) {
   return ['Other'];
 }
 
-function isChestOrder(e) {
-  return /chest press|incline press/i.test(e.name);
+// FIRST vs SECOND / AFTER tracking: sessions are compared only with sessions done in the same position.
+// Explicit trackOrder flag, else on for chest and incline presses (the original, name-based rule).
+function tracksOrder(e) {
+  return (
+    e?.trackOrder === true ||
+    (e?.trackOrder == null && /chest press|incline press/i.test(e?.name || ''))
+  );
+}
+
+// Position in the workout from a note the user wrote, e.g. "1st ab", "2nd before lat pulldown",
+// "Last after biceps". Returns 'first', 'after', or null when the note names no position.
+// Skips set numbers ("2nd set", "first set") and times ("1 second").
+function orderFromNote(note) {
+  const text = String(note || '');
+  const re = /\b(1st|first|2nd|second|3rd|third|\d+th|fourth|fifth|sixth|last)\b/gi;
+  for (let m; (m = re.exec(text));) {
+    if (/^\s+sets?\b/i.test(text.slice(re.lastIndex))) continue;
+    if (/^second$/i.test(m[1]) && /\d\s*$/.test(text.slice(0, m.index))) continue;
+    return /^(1st|first)$/i.test(m[1]) ? 'first' : 'after';
+  }
+  return null;
 }
 
 function interval(e) {
