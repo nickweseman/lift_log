@@ -86,7 +86,8 @@ Rollback: Netlify → Deploys → pick an older deploy → Publish deploy (code 
 Quota: the user pushes often. On Netlify's credit-based Free plan, a production deploy costs 15 of
 300 monthly credits (about 20 deploys), and running out pauses ALL the user's sites. Previews, branch
 deploys, failed deploys and rollbacks are free. Legacy plans count build minutes instead (each build
-takes seconds). Whether this account is credit-based or legacy is unconfirmed (Usage & billing in the dashboard).
+takes seconds). The user confirmed (2026-12-10) the account is CREDIT-BASED Free. Bandwidth and request
+credits are trivial; the limit that bites is about 20 production deploys a month.
 `[build] ignore` in `netlify.toml` skips Git deploys unless `public/`, `netlify/`, `netlify.toml`
 or package files changed. Keep that path list accurate when adding deployable files outside it.
 Group site changes into fewer pushes when possible.
