@@ -7,54 +7,47 @@ database as one JSON blob in Netlify Blobs. No framework, no build step, no logi
 The work goes in phases; do one phase at a time and stop for the user's check.
 
 ## Status
-- Phase 1 (cleanup, agent docs, unit tests; no behavior or data changes): done 2026-12-10, waiting for the user's check.
-  - The single 52 KB `index.html` was split into `public/index.html`, `public/css/app.css` and
-    `public/js/*.js`, formatted with Prettier. Verified equal to the original: same JS syntax
-    tree statement for statement, same minified CSS, and an identical rendered page in headless
-    Edge. Only change: the unused `previousMaxWeight()` was removed.
-  - Site files moved to `public/` (`netlify.toml` publishes `public`), so tests and docs are
-    not served. The service worker cache name went to `pf-lift-log-v11-static` with the new files precached.
-  - The sync function's logic moved to `netlify/lib/sync-handler.mjs` (testable without Netlify);
-    same store, key, limits and responses.
-  - 2026-12-10: the user linked the EXISTING Netlify site to the GitHub repo (branch `master`). The first
-    Git-linked deploy worked, with all workouts present. Later the same day the user STOPPED continuous
-    deployment to save credits: pushes no longer deploy (see Deploy).
-- Phase 1.5 (from Phase 1's open items, chosen by the user): done 2026-12-10, waiting for "push and deploy".
-  - Cloud size limit raised from 1 MB to 5 MB (`MAX_BYTES`).
-  - Daily cloud backups: `backups/YYYY-MM-DD` in the same Blobs store, newest 30 kept (see docs/data-model.md
-    for how to restore). Tested against the real `@netlify/blobs` library on its local server.
-  - Opening an exercise no longer saves or uploads (`sets()` no longer calls `save()`).
-  - Today screen shows plates for plate-loaded sets. Removed unused `weightLabel()`, `category()`, `syncedRevision`.
-    Theme colors now all `#101218`. The README's first "V12" heading is now V11.
-    Service worker cache is `pf-lift-log-v12-static`.
-- Phase 2 (new features, added one request at a time; not deployed yet, ships with Phase 1.5 on "push and deploy"):
-  - 2026-12-10, order tracking for any exercise (README V13): a "Track order" checkbox in Add and Edit exercise
-    (`trackOrder`). `isChestOrder()` was renamed `tracksOrder()` (flag, else the old name rule). Turning it on
-    backfills past sessions' `orders` from notes (`backfillOrders`, `orderFromNote`; rules in docs/data-model.md).
-    `finish()` now saves the position of every tracked exercise explicitly. A dry run on the user's 2026-12-10
-    backup classified notes as intended; the chest presses' stored orders are untouched.
-    Kept like the chest presses: an untapped session defaults to SECOND / AFTER.
-  - 2026-12-10, V14 (README): three positions `first`/`second`/`third` (THIRD / AFTER; default `second`);
-    `machine` field on exercises with a chip after the name (`exerciseTitle()`, plain text `fullName()`);
-    list sort `sortExercises()` (rank, then most recent use, never-used last). One-time, idempotent
-    `migrateState()` in store.js converts old `'after'` orders (by note) and splits machines out of names;
-    rules in docs/data-model.md. Dry run on the 2026-12-10 backup: 14 → second, 11 → third, 4 unset
-    chest sessions filled; 32 names split, "Notes on Matrix Versa line" untouched.
-  - 2026-12-10: list badge shows the weight PR (`bestWeight()`/`bestLabel()`) instead of the stored starting
-    `weight`; the logger shows `PREVIOUS_SESSIONS` = 5 previous sessions (was 3). Deployed 2026-12-10.
-  - 2026-12-10 (not deployed), break-and-speed pass: unsynced flag persisted (fixes an offline workout being
-    lost when the app restarts before uploading), identical pulls skip the redraw, uploads coalesced (1 s) and
-    flushed on hide, History paged by 30, service worker falls back to cache after 2.5 s on a weak network.
-    Then fixes from an adversarial review: pull ignores answers that raced a local edit; a blank or Reset device
-    uploads nothing until it has seen the cloud (then adds its own sessions to it); `cleanState()` validates
-    load/pull/import data and rejects unsafe ids (XSS via onclick); escaped plate weight in the session editor;
-    stale "not syncing" warning cleared; go-up cue on the increment grid; junk reps; `splitMachine` leftovers;
-    chart gridlines on big ranges. Known, not fixed: right after a deploy, a weak connection can load some
-    files new and some cached (only until the next open).
-  - 2026-12-10 (not deployed): go-up cue (`goUpCue()`), progress chart (new `public/js/ui-chart.js`, cache
-    `pf-lift-log-v13-static`), `assisted` flag, clear "NOT SYNCED" on refused cloud saves + data size in Settings.
-  - 2026-12-10, FIRST rotation (not deployed): optional `firstRotation` flag (default by name: chest/incline/
-    decline presses); `nextFirst(category)` badges the member done FIRST least recently ("NEXT FIRST").
+Everything below is DEPLOYED: the last production deploy (2026-12-10) is commit 922591d, and GitHub `master`
+matches it. Details of each change: README version history (V11-V14) and docs/data-model.md.
+
+- Phase 1 (cleanup, agent docs, unit tests; no behavior or data changes): done.
+  - The single 52 KB `index.html` was split into `public/index.html`, `public/css/app.css` and `public/js/*.js`
+    (verified equivalent: same JS syntax tree, same minified CSS, identical render in headless Edge).
+  - Site files live in `public/` (`netlify.toml` publishes it); the sync logic is in `netlify/lib/sync-handler.mjs`.
+  - The EXISTING Netlify site is linked to the GitHub repo, but continuous deployment is STOPPED (see Deploy).
+- Phase 1.5: done. 5 MB cloud limit; daily cloud backups `backups/YYYY-MM-DD` (newest 30); opening an exercise no
+  longer uploads; plates on the Today screen; small cleanups.
+- Phase 2 (features, one user request at a time): done so far:
+  - Order tracking for any exercise (`trackOrder` checkbox), with three positions FIRST / SECOND / THIRD-or-later
+    (`first`/`second`/`third`, untapped default `second`). Old `'after'` values were converted by note.
+  - `machine` as its own exercise field, shown as a chip after the name. Machines were split out of names once
+    (`migrateState()`, idempotent). Known machines: Hammer Strength, Matrix Ultra/Versa/Magnum/Aura, Elevate Core,
+    Captains Chair.
+  - List order: sort rank, then most recently used, never-used last (`sortExercises()`).
+  - The list badge is the weight PR (`bestWeight()`); the logger shows 5 previous sessions.
+  - FIRST rotation (`firstRotation`, default on for the chest/incline/decline presses): a "NEXT FIRST" badge marks
+    the member done FIRST least recently (`nextFirst()`).
+  - "Time to go up" cue: 3+ sets all at 10+ reps at one weight, so today starts one step heavier at 8 reps (`goUpCue()`).
+  - Progress chart on the logger (`public/js/ui-chart.js`; colors validated for the dark card surface).
+  - `assisted` flag (default by name "assisted"): less weight counts as stronger everywhere.
+  - Sync: unsynced flag kept across restarts (`pf-liftlog-v2:unsynced`); a blank or Reset device uploads nothing until
+    it has seen the cloud (`pf-liftlog-v2:needs-pull`, then `adoptLocal()`); `cleanState()` validates all incoming data
+    and rejects unsafe ids; a refused save shows "NOT SYNCED" (Settings also shows the data size); a pull answer
+    that raced a local edit is ignored; uploads are coalesced (1 s) and sent at once on hide.
+  - Speed: History paged by 30; the service worker uses the cache after 2.5 s on a weak network (cache
+    `pf-lift-log-v13-static`).
+  - An adversarial review (2026-12-10) found data-loss, crash and XSS bugs; all were fixed with tests
+    (`tests/break-it.test.mjs`, `tests/sync-speed.test.mjs`). Known, not fixed: right after a deploy, a weak
+    connection can load some files new and some cached, until the next open.
+
+### Waiting on the user (as of 2026-12-10)
+- Check the deploy on the phone (Settings, then Sync now).
+- In the app, by hand: set the machine of "Elevate Core Knee Raises", "Captains Chair Knee Raises" and "Elevate Core -
+  Intermediate Scrunches". The live data was converted before those machines were known, and it is never re-split.
+- Is "Chest press · Matrix Ultra" part of the FIRST round robin? If not, the user unticks FIRST rotation on it.
+- Choices made without an answer, so change them if the user says so: newly tracked exercises default to SECOND (like the
+  chest presses), and the go-up cue resets reps to 8.
+- Next Phase 2 ideas offered but not chosen: warm-up sets worked out from the working weight, and a rest timer.
 
 ## Layout
 - `public/index.html`: page shell and the ordered `<script>` list.
@@ -135,7 +128,7 @@ Never run `npm run deploy` otherwise. `npm run deploy:preview` (a draft) only wh
 Why: the account is on Netlify's CREDIT-BASED Free plan (user confirmed 2026-12-10): 300 credits/month,
 15 per production deploy (about 20/month), and running out pauses ALL the user's sites. Bandwidth and
 request credits are trivial. Previews, branch deploys, failed deploys and rollbacks are free.
-Batch site changes into one deploy. (A `[build] ignore` git-diff rule was tried for Git deploys
+Batch site changes into one deploy. Used so far in December 2026: 5 production deploys, about 75 of the 300 credits. (A `[build] ignore` git-diff rule was tried for Git deploys
 and did NOT skip on Netlify. It was removed; the cause, probably a shallow clone, was never confirmed.)
 
 Build: there is no build command. `netlify.toml` sets publish `public`, functions `netlify/functions`,
