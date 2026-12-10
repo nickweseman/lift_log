@@ -135,6 +135,10 @@ test('splitMachine handles the ways machines were written into names', () => {
     'Triceps Press Matrix Versa is Pointless': ['Triceps Press is Pointless', 'Matrix Versa'],
     'Ab crunch Matrix Aura (Allen)': ['Ab crunch (Allen)', 'Matrix Aura'],
     'lat pulldown · hammer strength': ['lat pulldown', 'Hammer Strength'],
+    'Elevate Core Knee Raises': ['Knee Raises', 'Elevate Core'],
+    'Captains Chair Knee Raises': ['Knee Raises', 'Captains Chair'],
+    "Captain's Chair Knee Raises": ['Knee Raises', 'Captains Chair'],
+    'Elevate Core - Intermediate Scrunches': ['Intermediate Scrunches', 'Elevate Core'],
     // left alone
     'Notes on Matrix Versa line': ['Notes on Matrix Versa line', ''],
     'Cable side deltoids': ['Cable side deltoids', ''],

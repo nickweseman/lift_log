@@ -58,8 +58,11 @@ const KNOWN_MACHINES = [
   'Matrix Versa',
   'Matrix Magnum',
   'Matrix Aura',
+  'Elevate Core',
+  'Captains Chair',
 ];
-const MACHINE_IN_NAME = /\b(Hammer Strength|Matrix (?:Ultra|Versa|Magnum|Aura))\b/i;
+const MACHINE_IN_NAME =
+  /\b(Hammer Strength|Matrix (?:Ultra|Versa|Magnum|Aura)|Elevate Core|Captain'?s Chair)\b/i;
 
 // 'Shoulder press · Hammer Strength' -> {name: 'Shoulder press', machine: 'Hammer Strength'}.
 // Names with no known machine, and "Notes on ..." entries, come back unchanged with machine ''.
@@ -67,7 +70,9 @@ function splitMachine(name) {
   const text = String(name || '');
   const m = text.match(MACHINE_IN_NAME);
   if (!m || /^\s*notes\b/i.test(text)) return { name: text, machine: '' };
-  const machine = KNOWN_MACHINES.find((k) => k.toLowerCase() === m[1].toLowerCase());
+  const machine = KNOWN_MACHINES.find(
+    (k) => k.toLowerCase() === m[1].replace("'", '').toLowerCase(),
+  );
   const before = text.slice(0, m.index).replace(/\s*[·-]\s*$/, ''); // drop "Name · " / "Name - "
   const after = text.slice(m.index + m[0].length);
   const cleaned = (before + ' ' + after)

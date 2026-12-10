@@ -39,7 +39,7 @@ state = {
 | --- | --- | --- |
 | `id` | string | `e0`…`e19` for the built-in catalog (`public/js/config.js`), `custom-<uuid>` for added ones. Referenced by sessions and history: never change. |
 | `name` | string | Display name, max 85 chars, without the machine (since V14). |
-| `machine` | string (optional) | Equipment line, e.g. `Hammer Strength`, `Matrix Ultra`; `''` = none. Shown as a chip after the name. Missing → `migrateState()` splits it out of `name` (`splitMachine()`: Hammer Strength, Matrix Ultra/Versa/Magnum/Aura; names starting "Notes" are left alone) and sets it (possibly `''`). Once present it is never re-derived. |
+| `machine` | string (optional) | Equipment line, e.g. `Hammer Strength`, `Matrix Ultra`; `''` = none. Shown as a chip after the name. Missing → `migrateState()` splits it out of `name` (`splitMachine()`: Hammer Strength, Matrix Ultra/Versa/Magnum/Aura, Elevate Core, Captains Chair; names starting "Notes" are left alone) and sets it (possibly `''`). Once present it is never re-derived. |
 | `group` | string | Legacy single group (`Chest`, `Back`, `Abs`, ...) or first of `groups`. |
 | `groups` | string[] (optional) | Body-part categories (`CATS`). If missing, `groups()` infers them from `name`/`group`. |
 | `weight` | string | Starting weight for the first session's default sets when there is no history (e.g. `'110'`). Not shown in lists: the list badge is the weight PR (`bestWeight()`: heaviest logged set in history or today, any position; per side if plate-loaded; `—` if none). |
