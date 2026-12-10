@@ -1,0 +1,58 @@
+# Planet Fitness Lift Log V3
+
+Deploy by importing this repository into Netlify via GitHub (not basic Netlify Drop). Dependencies are in package.json; Netlify Functions and Blobs provide cloud storage.
+
+The app requires no password. All users of this same deployment share **one public, writable data store**. Anyone who knows the website address can potentially see or edit your workout data. Do not put sensitive information in workout notes.
+
+A completed set is saved immediately in the browser and synced to Netlify in the background. Pull down from the top to fetch cloud state. On reconnect / returning to the tab, sync resumes. Simultaneous edits on different devices can overwrite one another (last-write-wins). Export backups regularly.
+
+For an existing V2 user: local V2 data is reused when upgrading on the same browser/origin. If no cloud data exists it initializes cloud data from local. If cloud data exists it loads cloud data, so export any unsynced V2 data before switching. The old passphrase-keyed cloud records are not automatically migrated; export them in V2 and import in V3.
+
+
+## V4 changes
+- Warm-up rests restored and working set stopping criterion expanded.
+- Completed set control is a compact checkbox.
+- Add Exercise on the chosen category list: name + multi-group placement, automatic sensible defaults (5 lb increments, 3 sets of 8 reps).
+- Animated new-weight personal-record celebration when a checked set beats the highest weight from the previous matching-order saved session. This requires previous completed workout history; imported freeform Notes data is not interpreted as a confirmed PR threshold.
+- Existing Netlify Blobs backend and cloud key unchanged for V3 continuity.
+
+## V5 changes
+- Weight records remain based on exceeding the preceding matching-order session’s highest weight.
+- Rep records are based on summed reps for matching set positions up to the shorter of the previous/current session, only where both sets are at the **previous session’s highest weight**. Logged current sets at lower weights do not count. A positive difference triggers a rep PR, with separate tracking for each newly reached positive milestone.
+- The PR overlay remains visible until the user taps “Awesome! Continue”.
+- No migration required; same Netlify Blobs key and local storage as V4.
+
+## V6: regression alerts
+After all comparable baseline set positions have been checked, a persistent amber alert shows if the highest weight across comparable current sets is lower than the previous session's highest weight, or if total matched-position reps at that previous highest weight fall. Extra sets and lower-weight sets are excluded from rep totals. The alert requires a tap to dismiss and occurs at most once per exercise/order per session. This avoids judging unfinished workouts. PRs remain supported.
+
+
+## V7 – Exercise and saved-session editing
+- Tap **Edit / Delete exercise** within exercise details to rename, edit groups, notes, or increments, or remove from workout choices. Removed exercises are archived so old workout history remains readable.
+- Tap **Edit** or **Delete** on saved workouts in History. Edit date, category, exercise order, notes, set weight/reps, add or remove sets, or remove exercises from a saved session.
+- Every edit syncs using the existing Netlify Blobs backend. Offline edits remain locally until sync succeeds. Deletions sync to the shared database.
+- Editing historical workouts alters future PR/regression calculations because benchmarks read the history directly.
+- Back up your data before deleting records; cloud sync is not a recycle bin.
+
+## V8 – Today's workout review and editing
+- The Today screen now shows all exercises with completed sets **above** the body-part picker, including their name, working set count, and the exact logged reps and weights.
+- Edit opens the existing set logger for that exercise, where any checked set can be adjusted or unchecked. Changes immediately save locally and sync to Netlify Blobs.
+- Workouts saved earlier on the same calendar day also display on the Today screen with an Edit session control, using the existing history editor.
+- The cloud storage schema and key remain unchanged.
+
+
+## V9: Start each new workout with no body part selected
+After saving a workout, the selected body part resets. On reopening the app, a category from an empty, unstarted workout is cleared; in-progress workouts with completed working sets retain their selection. All records and cloud storage remain compatible with V8.
+
+## V10: plate loaded exercises
+Leg press (back on floor) and hack squat now use a per-side plate picker by default. Plate-loaded mode can be enabled for any exercise in Add/Edit exercise. Each logged set stores both the list of plates on one side and their summed per-side weight for historical comparisons. The weight does not include sled weight; keep mode consistent for comparable PRs. Existing numeric history is converted to a suggested plate breakdown for display. Exercise and session editing support the plate picker.
+
+
+## V12 – Configurable right/left reps
+- Add Exercise has **Reps R/L**, off by default. Enable it for unilateral exercises to show separate right and left rep steppers for every working set.
+- Edit Exercise also has the toggle, preserving support for the existing cable side-deltoid exercise and historical session data.
+- A newly enabled R/L exercise initializes left reps to the corresponding right reps for preexisting in-progress sets.
+- Uses the same Netlify cloud storage and backup format; no database migration required.
+
+## V12: Optional exercise sort order
+
+In Add/Edit Exercise, choose a rank from 1 to 10, or leave it blank (default). Ranked exercises sort before unranked ones, ascending by rank; equal ranks retain an arbitrary order. One rank applies across all workout groups an exercise belongs to. Existing exercises remain unranked until edited. Sorting is saved in the existing Netlify data model.
