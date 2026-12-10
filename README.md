@@ -18,6 +18,8 @@ python -m http.server 8000 --directory public   # local preview (cloud sync show
 
 Netlify settings come from `netlify.toml`: publish directory `public`, functions `netlify/functions`, no build command.
 
+Deploying: pushing to `master` deploys automatically (the Netlify site is linked to this GitHub repo). With the Netlify CLI (`npm i -g netlify-cli`, `netlify login`, `netlify link`) you can also run `npm run deploy:preview` (a private draft URL) or `npm run deploy` (production). Both run the tests first. Every deploy of the site, drafts included, uses the same live workout data.
+
 The app requires no password. All users of this same deployment share **one public, writable data store**. Anyone who knows the website address can potentially see or edit your workout data. Do not put sensitive information in workout notes.
 
 A completed set is saved immediately in the browser and synced to Netlify in the background. Pull down from the top to fetch cloud state. On reconnect / returning to the tab, sync resumes. Simultaneous edits on different devices can overwrite one another (last-write-wins). Export backups regularly.

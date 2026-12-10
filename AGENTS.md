@@ -16,6 +16,8 @@ The work goes in phases; do one phase at a time and stop for the user's check.
     not served. The service worker cache name went to `pf-lift-log-v11-static` with the new files precached.
   - The sync function's logic moved to `netlify/lib/sync-handler.mjs` (testable without Netlify);
     same store, key, limits and responses.
+  - 2026-12-10: the user linked the EXISTING Netlify site to the GitHub repo (branch `master`). The first
+    Git-linked deploy worked, with all workouts present. Pushes to `master` now deploy to production.
 - Phase 2 (new features): not started; the user will describe it.
 
 ## Layout
@@ -75,9 +77,17 @@ The work goes in phases; do one phase at a time and stop for the user's check.
 - `.venv/` is a leftover PyCharm interpreter; the project has no Python code.
 
 ## Deploy
-Netlify builds from the Git repo: no build command, publish `public`, functions `netlify/functions`,
-`/api/sync` → the `sync` function (all in `netlify.toml`). Netlify runs `npm install` for
-`@netlify/blobs`. Blobs are per Netlify site: deploy to the SAME site to keep the existing data.
+The existing Netlify site is linked to GitHub: a push to `master` deploys to production (push only when the
+user asks). There is no build command; `netlify.toml` sets publish `public`, functions `netlify/functions`,
+and `/api/sync` → the `sync` function. Netlify runs `npm install` for `@netlify/blobs`. Blobs belong
+to the site, so every deploy of this site (production, preview, CLI) reads and writes the SAME live data.
+Rollback: Netlify → Deploys → pick an older deploy → Publish deploy (code only; data unaffected).
+
+CLI deploys (both run `npm test` first; ask the user before either one):
+- `npm run deploy:preview`: draft URL `https://<id>--glittery-muffin-2af2b5.netlify.app`. Drafts are behind
+  Netlify login (anonymous requests get 401), so the user checks them in their own browser.
+  A draft uses the LIVE data.
+- `npm run deploy`: production. Prefer pushing to `master`, so GitHub and the live site stay in sync.
 
 ## Open items (found in Phase 1, not changed)
 - Unused code: `weightLabel()`, `category()`, the `syncedRevision` variable.
@@ -86,6 +96,7 @@ Netlify builds from the Git repo: no build command, publish `public`, functions 
 - Sync is whole-document last write wins: two devices with unsynced edits overwrite each other.
 - The cloud document is capped at 1 MB and history only grows; no size warning in the app.
 - README has two "V12" headings (no V11). `manifest.webmanifest` theme color `#101118` vs page meta `#11141a`.
-- Git and GitHub are new to this project (repo created 2026-12-10). Until then the user deployed by hand
-  to an existing Netlify site, and that site's Blobs hold all the live data. Always deploy to that SAME site
-  (link the repo to it; never "import" into a new site), and have the user export a JSON backup first.
+- Netlify CLI 27 is installed globally (`C:\Users\nickw\AppData\Roaming\npm`; in an old shell add it to PATH like Node).
+  Logged in and linked (`.netlify/state.json`, git-ignored) to site `glittery-muffin-2af2b5`
+  (id `0563f728-e14b-4ccb-8b56-430a218a3565`), the live site holding the data. Never `netlify init` or
+  create a site. The account's other site, `sunny-macaron-03e256`, has no repo and was last updated 2026-10-12; leave it alone.
