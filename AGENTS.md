@@ -42,8 +42,8 @@ matches it. Details of each change: README version history (V11-V14) and docs/da
 
 ### Waiting on the user (as of 2026-12-10)
 - Done by the user: checked the deploy on the phone; set the machines of the two Knee Raises and Intermediate Scrunches.
-- "Chest press · Matrix Ultra" is NOT in the round robin (only used when the main machine is unavailable): the user
-  turns off Track order AND FIRST rotation on it in the app (both boxes, until the fix below is deployed).
+- Done by the user: "Chest press · Matrix Ultra" is NOT in the round robin (only used when the main machine is
+  unavailable); the user turned off its Track order and FIRST rotation in the app.
 - Not deployed yet: in Edit exercise, unticking Track order now also takes the exercise out of the FIRST rotation
   (before, a still-ticked rotation box turned tracking back on).
 - Choices made without an answer, so change them if the user says so: newly tracked exercises default to SECOND (like the
