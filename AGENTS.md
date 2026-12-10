@@ -17,7 +17,8 @@ The work goes in phases; do one phase at a time and stop for the user's check.
   - The sync function's logic moved to `netlify/lib/sync-handler.mjs` (testable without Netlify);
     same store, key, limits and responses.
   - 2026-12-10: the user linked the EXISTING Netlify site to the GitHub repo (branch `master`). The first
-    Git-linked deploy worked, with all workouts present. Pushes to `master` now deploy to production.
+    Git-linked deploy worked, with all workouts present. Later the same day the user STOPPED continuous
+    deployment to save credits: pushes no longer deploy (see Deploy).
 - Phase 2 (new features): not started; the user will describe it.
 
 ## Layout
@@ -58,17 +59,23 @@ The work goes in phases; do one phase at a time and stop for the user's check.
   `public/sw.js`, and bump `CACHE`. `tests/site.test.mjs` checks this.
 - Run `npm test` and `npm run format:check` before calling work done. Add tests for new logic.
 - Keep it deployable on Netlify with no build command.
-- Commit and push only when the user asks. Git: branch `master` (the user prefers it over `main`),
-  remote `origin` → https://github.com/nickweseman/lift_log (PUBLIC repo).
+- Git: branch `master` (the user prefers it over `main`), remote `origin` →
+  https://github.com/nickweseman/lift_log (PUBLIC repo). Pushing is free (it does not deploy), so commit and
+  push finished, tested work. Deploy ONLY when the user says "push and deploy" (see Deploy).
 - `lift-log-*.json` are the user's JSON backups, committed by their choice. The notes in them are personal:
   never quote them outside this repo, and never edit them.
 - Anyone with the site URL can read and write the data (no auth; see README). Do not add personal
   data to the repo, and do not publish the site URL.
 
 ## Environment
-- Windows 11. Node.js 26 LTS (installed 2026-12-10 via winget at `C:\Program Files\nodejs`). npm. No Netlify CLI installed.
-- If `node` is not found in an already-open shell, prefix PATH: Git Bash
-  `export PATH="/c/Program Files/nodejs:$PATH"`; PowerShell `$env:Path = "C:\Program Files\nodejs;$env:Path"`.
+- Windows 11. Node.js 26 LTS (installed 2026-12-10 via winget at `C:\Program Files\nodejs`). npm.
+- Netlify CLI 27, global (`C:\Users\nickw\AppData\Roaming\npm`). Logged in and linked (`.netlify/state.json`,
+  git-ignored) to site `glittery-muffin-2af2b5` (id `0563f728-e14b-4ccb-8b56-430a218a3565`), the live
+  site holding the data. Never run `netlify init` or create a site. The account's other site,
+  `sunny-macaron-03e256`, is retired (the user confirmed it is unused): ignore it.
+- If `node` or `netlify` is not found in an already-open shell, prefix PATH: Git Bash
+  `export PATH="/c/Program Files/nodejs:/c/Users/nickw/AppData/Roaming/npm:$PATH"`; PowerShell
+  `$env:Path = "C:\Program Files\nodejs;C:\Users\nickw\AppData\Roaming\npm;$env:Path"`.
 - `npm install`; `npm test` (node:test, no browser needed); `npm run format` / `npm run format:check` (Prettier).
 - Local preview without cloud sync: `python -m http.server 8000 --directory public`, then open
   http://localhost:8000 (`/api/sync` 404s, so the app shows "Offline · saved on this device"; data stays in that
@@ -77,26 +84,28 @@ The work goes in phases; do one phase at a time and stop for the user's check.
 - `.venv/` is a leftover PyCharm interpreter; the project has no Python code.
 
 ## Deploy
-The existing Netlify site is linked to GitHub: a push to `master` deploys to production (push only when the
-user asks). There is no build command; `netlify.toml` sets publish `public`, functions `netlify/functions`,
-and `/api/sync` → the `sync` function. Netlify runs `npm install` for `@netlify/blobs`. Blobs belong
-to the site, so every deploy of this site (production, preview, CLI) reads and writes the SAME live data.
-Rollback: Netlify → Deploys → pick an older deploy → Publish deploy (code only; data unaffected).
+The Netlify site is linked to the GitHub repo, but **continuous deployment is stopped** (the user's choice,
+2026-12-10): pushes to `master` do NOT deploy. Production deploys happen only from the CLI.
 
-Quota: the user pushes often. On Netlify's credit-based Free plan, a production deploy costs 15 of
-300 monthly credits (about 20 deploys), and running out pauses ALL the user's sites. Previews, branch
-deploys, failed deploys and rollbacks are free. Legacy plans count build minutes instead (each build
-takes seconds). The user confirmed (2026-12-10) the account is CREDIT-BASED Free. Bandwidth and request
-credits are trivial; the limit that bites is about 20 production deploys a month.
-`[build] ignore` in `netlify.toml` skips Git deploys unless `public/`, `netlify/`, `netlify.toml`
-or package files changed. Keep that path list accurate when adding deployable files outside it.
-Group site changes into fewer pushes when possible.
+When the user says **"push and deploy"**:
+1. `npm test` and `npm run format:check` pass, and the work is committed.
+2. `git push` (so GitHub matches what goes live).
+3. `npm run deploy` (runs the tests again, then `netlify deploy --prod` to `glittery-muffin-2af2b5`).
+4. Report the deploy URL and state; ask the user to check the app (Settings → Sync now).
+Never run `npm run deploy` otherwise. `npm run deploy:preview` (a draft) only when the user asks for a preview.
 
-CLI deploys (both run `npm test` first; ask the user before either one):
-- `npm run deploy:preview`: draft URL `https://<id>--glittery-muffin-2af2b5.netlify.app`. Drafts are behind
-  Netlify login (anonymous requests get 401), so the user checks them in their own browser.
-  A draft uses the LIVE data.
-- `npm run deploy`: production. Prefer pushing to `master`, so GitHub and the live site stay in sync.
+Why: the account is on Netlify's CREDIT-BASED Free plan (user confirmed 2026-12-10): 300 credits/month,
+15 per production deploy (about 20/month), and running out pauses ALL the user's sites. Bandwidth and
+request credits are trivial. Previews, branch deploys, failed deploys and rollbacks are free.
+Batch site changes into one deploy. (A `[build] ignore` git-diff rule was tried for Git deploys
+and did NOT skip on Netlify. It was removed; the cause, probably a shallow clone, was never confirmed.)
+
+Build: there is no build command. `netlify.toml` sets publish `public`, functions `netlify/functions`,
+and `/api/sync` → the `sync` function. Netlify bundles `@netlify/blobs` from `node_modules`.
+Blobs belong to the site, so every deploy (production, draft, preview) reads and writes the SAME live data.
+Drafts (`https://<id>--glittery-muffin-2af2b5.netlify.app`) are behind Netlify login: anonymous requests
+get 401, so the user checks them in their own browser.
+Rollback: Netlify → Deploys → pick an older deploy → Publish deploy (free; code only; data unaffected).
 
 ## Open items (found in Phase 1, not changed)
 - Unused code: `weightLabel()`, `category()`, the `syncedRevision` variable.
@@ -105,7 +114,3 @@ CLI deploys (both run `npm test` first; ask the user before either one):
 - Sync is whole-document last write wins: two devices with unsynced edits overwrite each other.
 - The cloud document is capped at 1 MB and history only grows; no size warning in the app.
 - README has two "V12" headings (no V11). `manifest.webmanifest` theme color `#101118` vs page meta `#11141a`.
-- Netlify CLI 27 is installed globally (`C:\Users\nickw\AppData\Roaming\npm`; in an old shell add it to PATH like Node).
-  Logged in and linked (`.netlify/state.json`, git-ignored) to site `glittery-muffin-2af2b5`
-  (id `0563f728-e14b-4ccb-8b56-430a218a3565`), the live site holding the data. Never `netlify init` or
-  create a site. The account's other site, `sunny-macaron-03e256`, is retired (the user confirmed it is unused): ignore it.
