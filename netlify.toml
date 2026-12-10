@@ -2,6 +2,9 @@
   # No build step: public/ is served as-is. Tests, docs and node_modules stay unpublished.
   publish = "public"
   functions = "netlify/functions"
+  # Skip Git-triggered deploys (each production deploy costs Netlify credits) unless something that
+  # ships changed. Exit 0 = nothing changed = skip; exit 1 = build. Docs/tests/AGENTS.md-only pushes skip.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- public/ netlify/ netlify.toml package.json package-lock.json"
 [functions]
   node_bundler = "esbuild"
 [[redirects]]

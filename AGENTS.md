@@ -83,6 +83,14 @@ and `/api/sync` → the `sync` function. Netlify runs `npm install` for `@netlif
 to the site, so every deploy of this site (production, preview, CLI) reads and writes the SAME live data.
 Rollback: Netlify → Deploys → pick an older deploy → Publish deploy (code only; data unaffected).
 
+Quota: the user pushes often. On Netlify's credit-based Free plan, a production deploy costs 15 of
+300 monthly credits (about 20 deploys), and running out pauses ALL the user's sites. Previews, branch
+deploys, failed deploys and rollbacks are free. Legacy plans count build minutes instead (each build
+takes seconds). Whether this account is credit-based or legacy is unconfirmed (Usage & billing in the dashboard).
+`[build] ignore` in `netlify.toml` skips Git deploys unless `public/`, `netlify/`, `netlify.toml`
+or package files changed. Keep that path list accurate when adding deployable files outside it.
+Group site changes into fewer pushes when possible.
+
 CLI deploys (both run `npm test` first; ask the user before either one):
 - `npm run deploy:preview`: draft URL `https://<id>--glittery-muffin-2af2b5.netlify.app`. Drafts are behind
   Netlify login (anonymous requests get 401), so the user checks them in their own browser.
@@ -99,4 +107,4 @@ CLI deploys (both run `npm test` first; ask the user before either one):
 - Netlify CLI 27 is installed globally (`C:\Users\nickw\AppData\Roaming\npm`; in an old shell add it to PATH like Node).
   Logged in and linked (`.netlify/state.json`, git-ignored) to site `glittery-muffin-2af2b5`
   (id `0563f728-e14b-4ccb-8b56-430a218a3565`), the live site holding the data. Never `netlify init` or
-  create a site. The account's other site, `sunny-macaron-03e256`, has no repo and was last updated 2026-10-12; leave it alone.
+  create a site. The account's other site, `sunny-macaron-03e256`, is retired (the user confirmed it is unused): ignore it.
