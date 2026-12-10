@@ -45,6 +45,12 @@ The work goes in phases; do one phase at a time and stop for the user's check.
   - 2026-12-10 (not deployed), break-and-speed pass: unsynced flag persisted (fixes an offline workout being
     lost when the app restarts before uploading), identical pulls skip the redraw, uploads coalesced (1 s) and
     flushed on hide, History paged by 30, service worker falls back to cache after 2.5 s on a weak network.
+    Then fixes from an adversarial review: pull ignores answers that raced a local edit; a blank or Reset device
+    uploads nothing until it has seen the cloud (then adds its own sessions to it); `cleanState()` validates
+    load/pull/import data and rejects unsafe ids (XSS via onclick); escaped plate weight in the session editor;
+    stale "not syncing" warning cleared; go-up cue on the increment grid; junk reps; `splitMachine` leftovers;
+    chart gridlines on big ranges. Known, not fixed: right after a deploy, a weak connection can load some
+    files new and some cached (only until the next open).
   - 2026-12-10 (not deployed): go-up cue (`goUpCue()`), progress chart (new `public/js/ui-chart.js`, cache
     `pf-lift-log-v13-static`), `assisted` flag, clear "NOT SYNCED" on refused cloud saves + data size in Settings.
   - 2026-12-10, FIRST rotation (not deployed): optional `firstRotation` flag (default by name: chest/incline/

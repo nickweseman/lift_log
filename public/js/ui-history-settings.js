@@ -59,10 +59,11 @@ function exportJSON() {
 async function importJSON(file) {
   if (!file) return;
   try {
-    const d = JSON.parse(await file.text());
-    if (!Array.isArray(d.exercises) || !Array.isArray(d.history) || !d.session) throw Error();
+    const d = cleanState(JSON.parse(await file.text()));
+    if (!d) throw Error();
     if (!confirm('Replace this device’s workouts with your backup?')) return;
     state = d;
+    setNeedsPull(false); // an import is the user's choice: it may replace the cloud copy
     migrateState(state);
     save();
     go('today');
@@ -72,9 +73,17 @@ async function importJSON(file) {
 }
 
 function reset() {
-  if (!confirm('Clear LOCAL workout data? Cloud data stays unless you sync the reset.')) return;
+  if (
+    !confirm(
+      'Clear this device’s workout data? The cloud copy is kept and loads back at the next sync.',
+    )
+  )
+    return;
   state = fresh();
   localStorage.setItem(KEY, JSON.stringify(state));
-  dirty = false;
+  setDirty(false);
+  refused = null;
+  // Like a new device: the next cloud check loads the cloud copy back; nothing blank is uploaded.
+  setNeedsPull(true);
   go('today');
 }

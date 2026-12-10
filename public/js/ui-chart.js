@@ -32,7 +32,12 @@ function chartSeries(id) {
 // Round tick values covering lo..hi: about 3 gridlines at 5/10/25/50... steps.
 function chartTicks(lo, hi) {
   const span = Math.max(hi - lo, 5);
-  const step = [2.5, 5, 10, 20, 25, 50, 100].find((s) => span / s <= 3) || 100;
+  // Smallest "nice" step (1, 2, 2.5 or 5 x 10^n, at least 2.5) giving 3 or fewer intervals.
+  const pow = 10 ** Math.floor(Math.log10(span / 3));
+  const step = Math.max(
+    2.5,
+    [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => span / s <= 3),
+  );
   const start = Math.floor(lo / step) * step,
     end = Math.ceil(hi / step) * step;
   const ticks = [];

@@ -20,6 +20,16 @@ in the app (Settings → Import JSON), which replaces the data and syncs it.
 
 Also in localStorage: `pf-liftlog-v2:unsynced` = `'1'` while this device has changes the cloud has not
 accepted (absent otherwise). On start, a set flag makes `pull()` upload first instead of replacing local data.
+`pf-liftlog-v2:needs-pull` = `'1'` while this device has never completed a cloud check since it started
+blank (new phone, cleared site data) or was Reset: nothing is uploaded until then. At that check the cloud
+copy is loaded, and `adoptLocal()` adds the device's own sessions/exercises (ids the cloud lacks) and an
+in-progress session with logged sets, then uploads. An empty cloud takes the device's data as before.
+
+**Checking incoming data.** `cleanState()` runs on load, cloud pull and import. It repairs missing parts
+(`session`, `sets`, `notes`, `orders`, set rows, dates, `category`) and REJECTS data whose ids (exercise,
+history, keys of `sets`/`notes`/`orders`) are not `[A-Za-z0-9_-]{1,100}` (ids go into inline onclick
+handlers). Rejected cloud data is not loaded ("Cloud copy is damaged"); a rejected import changes nothing.
+A pull answer is ignored if this device changed while the request was out.
 
 **Never rename these keys.** Every device and the live cloud copy would lose their data.
 Tests in `tests/store.test.mjs` and `tests/sync-function.test.mjs` pin them.

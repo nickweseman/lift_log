@@ -63,7 +63,7 @@ document.addEventListener(
 );
 
 window.addEventListener('online', () => {
-  if (dirty) push();
+  if (dirty && !needsPull) push();
   else pull(true);
 });
 
@@ -77,7 +77,7 @@ window.addEventListener('visibilitychange', () => {
     return;
   }
   if (navigator.onLine) {
-    if (dirty) push();
+    if (dirty && !needsPull) push();
     else pull(true);
   }
 });

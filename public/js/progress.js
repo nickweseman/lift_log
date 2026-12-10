@@ -152,7 +152,10 @@ function goUpCue(id) {
     Math.min(Number(s.reps) || 0, s.repsL == null ? Infinity : Number(s.repsL) || 0),
   );
   if (Math.min(...reps) < GO_UP_REPS) return null;
-  return { from, to: Math.max(0, Math.round((from + step) * 10) / 10), reps: Math.min(...reps) };
+  // On the exercise's increment grid, like today's default rows (plate-loaded weights are per side).
+  let to = from + step;
+  if (!plateLoaded(e)) to = Math.round(to / interval(e)) * interval(e);
+  return { from, to: Math.max(0, Math.round(to * 10) / 10), reps: Math.min(...reps) };
 }
 
 function lastDefaults(id) {
@@ -170,11 +173,13 @@ function lastDefaults(id) {
   if (up) number = up.to;
   if (!plateLoaded(e)) number = Math.round(number / inc) * inc;
   // Going up: the heavier weight starts at 8 reps instead of last time's 10+.
-  const reps = up ? prev.map(() => 8) : prev.map((x) => Number(x.reps) || 8);
+  const reps = up ? prev.map(() => 8) : prev.map((x) => parseInt(x.reps, 10) || 8);
   return {
     weight: number,
     reps,
-    repsL: prev.map((x) => (x.repsL == null ? null : up ? 8 : Number(x.repsL))),
+    repsL: prev.map((x) =>
+      x.repsL == null ? null : up ? 8 : parseInt(x.repsL, 10) || Number(x.reps) || 8,
+    ),
   };
 }
 
@@ -254,11 +259,11 @@ function sets(id) {
     inc = interval(e);
   if (state.session.sets[id]) {
     for (const row of state.session.sets[id]) {
-      if (typeof row.weight !== 'number')
+      if (!Number.isFinite(row.weight))
         row.weight = Math.round((parseFloat(row.weight) || 0) / inc) * inc;
-      if (typeof row.reps !== 'number') row.reps = parseInt(row.reps, 10) || 8;
+      if (!Number.isFinite(row.reps)) row.reps = parseInt(row.reps, 10) || 8;
       if (repsRL(e)) {
-        if (row.repsL == null) row.repsL = row.reps;
+        if (!Number.isFinite(row.repsL)) row.repsL = parseInt(row.repsL, 10) || row.reps;
       } else if (row.repsL != null) {
         row.repsL = null;
       }

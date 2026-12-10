@@ -100,6 +100,7 @@ test('empty cloud is seeded from this device with a POST of the full state', asy
 test('a failed push stays dirty and retries in 3 seconds', async () => {
   const app = loadApp();
   await settle();
+  app.run('setNeedsPull(false)'); // a device that has seen the cloud before
   app.timers.length = 0;
   app.run('save()');
   await app.run('push()');
