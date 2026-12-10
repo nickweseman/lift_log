@@ -116,9 +116,11 @@ Drafts (`https://<id>--glittery-muffin-2af2b5.netlify.app`) are behind Netlify l
 get 401, so the user checks them in their own browser.
 Rollback: Netlify → Deploys → pick an older deploy → Publish deploy (free; code only; data unaffected).
 
+## Decided: do not raise again
+The user considered and REJECTED these (2026-12-10). Don't propose them or build toward them:
+- Fixing two-device overwrites. Sync stays whole-document last write wins.
+- A passphrase or any auth. The site stays open to anyone with the URL, as the README says.
+
 ## Open items
-- Sync is whole-document last write wins: two devices with unsynced edits overwrite each other. The user
-  declined a fix for now (2026-12-10); revisit if they log from more than one device.
-- No auth: anyone with the site URL can read and write the data (the user declined a passphrase for now).
 - History only grows. At about 100 KB/month the 5 MB ceiling is roughly four years away; the app shows no size warning.
   A save over the limit gets 413, and the client just shows "Offline · retrying" forever.
