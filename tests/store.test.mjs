@@ -61,7 +61,7 @@ test('save() writes localStorage at once and schedules a cloud push', () => {
   app.run('save()');
   assert.equal(JSON.parse(app.storage.get('pf-liftlog-v2')).history[0].id, 'z');
   assert.equal(app.run('dirty'), true);
-  assert.equal(app.timers.at(-1).ms, 250);
+  assert.equal(app.timers.at(-1).ms, 1000);
 });
 
 test('startup pulls from /api/sync; offline keeps local data', async () => {

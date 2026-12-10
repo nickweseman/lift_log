@@ -18,6 +18,9 @@ Restore a backup (read-only commands, run from the repo with the Netlify CLI):
 `netlify blobs:get pf-workouts-v2 backups/2026-12-11 -O restore.json`, then import `restore.json`
 in the app (Settings → Import JSON), which replaces the data and syncs it.
 
+Also in localStorage: `pf-liftlog-v2:unsynced` = `'1'` while this device has changes the cloud has not
+accepted (absent otherwise). On start, a set flag makes `pull()` upload first instead of replacing local data.
+
 **Never rename these keys.** Every device and the live cloud copy would lose their data.
 Tests in `tests/store.test.mjs` and `tests/sync-function.test.mjs` pin them.
 The JSON backup (Settings → Export JSON) is this same document.

@@ -1,7 +1,17 @@
 // History list, Settings (sync status, JSON export/import, local reset).
 
+// History draws the newest HISTORY_PAGE sessions; "Show more" adds another page.
+const HISTORY_PAGE = 30;
+let historyShown = HISTORY_PAGE;
+
+function showMoreHistory() {
+  historyShown += HISTORY_PAGE;
+  render();
+}
+
 function historyView() {
-  const h = state.history;
+  const h = state.history.slice(0, historyShown),
+    left = state.history.length - h.length;
   return `<div class="section">Your saved sessions</div>${
     !h.length
       ? '<div class="card desc">No saved sessions yet. Your original exercise notes are shown within each exercise.</div>'
@@ -17,14 +27,18 @@ function historyView() {
                 )
                 .join('')}</div>`,
           )
-          .join('')
+          .join('') +
+        (left > 0
+          ? `<button class="btn subtle full" onclick="showMoreHistory()">Show ${Math.min(left, HISTORY_PAGE)} more (${left} older)</button>`
+          : '')
   }`;
 }
 
 // How much of the cloud limit this data uses; flagged from 80%.
 function sizeLine() {
-  const kb = Math.round(dataSize() / 1000),
-    pct = Math.round((dataSize() / CLOUD_LIMIT) * 100);
+  const bytes = dataSize(),
+    kb = Math.round(bytes / 1000),
+    pct = Math.round((bytes / CLOUD_LIMIT) * 100);
   return `<p class="tiny ${pct >= 80 ? 'sizewarn' : ''}">Data size: ${kb.toLocaleString()} KB of ${(CLOUD_LIMIT / 1000).toLocaleString()} KB cloud limit (${pct}%)${pct >= 80 ? '. Getting close: ask for old history to be archived.' : ''}</p>`;
 }
 

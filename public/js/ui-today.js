@@ -12,6 +12,7 @@ function setCat(c) {
 
 function go(p) {
   page = p;
+  if (p === 'history') historyShown = HISTORY_PAGE; // each visit starts at the newest page
   selected = null;
   adding = false;
   editingExercise = null;

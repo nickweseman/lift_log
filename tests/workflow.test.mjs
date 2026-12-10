@@ -47,11 +47,11 @@ test('just opening an exercise does not save or upload; the first edit does', ()
   app.timers.length = 0;
   app.run(`openEx('e9'); go('today'); openEx('e3')`);
   assert.equal(app.storage.get('pf-liftlog-v2'), before);
-  assert.equal(app.timers.filter((t) => t.ms === 250).length, 0, 'no cloud push scheduled');
+  assert.equal(app.timers.filter((t) => t.ms === 1000).length, 0, 'no cloud push scheduled');
   assert.equal(app.run('dirty'), false);
   app.run(`change('e9', 0, 'reps', 1)`);
   assert.equal(JSON.parse(app.storage.get('pf-liftlog-v2')).session.sets.e9[0].reps, 9);
-  assert.equal(app.timers.at(-1).ms, 250);
+  assert.equal(app.timers.at(-1).ms, 1000);
 });
 
 test('Today screen shows plates for plate-loaded sets and lb for the rest', () => {

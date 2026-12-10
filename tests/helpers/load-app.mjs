@@ -40,6 +40,7 @@ export function loadApp({ storage = {}, fetch, confirm = () => true, now } = {})
   const elements = new Map();
   const store = new Map(Object.entries(storage));
   const timers = [];
+  let timerIds = 0;
   const listeners = {};
   const requests = [];
   const queries = new Map(); // selector -> fake elements returned by querySelectorAll
@@ -72,8 +73,15 @@ export function loadApp({ storage = {}, fetch, confirm = () => true, now } = {})
       requests.push({ url, ...init });
       return (fetch || defaultFetch)(url, init);
     },
-    setTimeout: (fn, ms) => timers.push({ fn, ms }) && timers.length,
-    clearTimeout: () => {},
+    setTimeout: (fn, ms) => {
+      const id = ++timerIds;
+      timers.push({ fn, ms, id });
+      return id;
+    },
+    clearTimeout: (id) => {
+      const i = timers.findIndex((t) => t.id === id);
+      if (i >= 0) timers.splice(i, 1);
+    },
     confirm,
     scrollTo() {},
     addEventListener: (type, fn) => (listeners['window:' + type] ||= []).push(fn),

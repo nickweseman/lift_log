@@ -39,17 +39,41 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
+// Network first, so a deploy shows up on the next open, but never wait on a weak gym connection for more
+// than NETWORK_WAIT: then the cached copy is used. A late network answer still refreshes the cache.
+const NETWORK_WAIT = 2500;
+
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).pathname.startsWith('/api/')) return;
+  const network = fetch(e.request).then((r) => {
+    if (r.ok) {
+      const copy = r.clone();
+      caches.open(CACHE).then((cache) => cache.put(e.request, copy));
+    }
+    return r;
+  });
   e.respondWith(
-    fetch(e.request)
-      .then((r) => {
-        if (r.ok) {
-          let c = r.clone();
-          caches.open(CACHE).then((cache) => cache.put(e.request, c));
+    new Promise((resolve) => {
+      let done = false;
+      const finish = (r) => {
+        if (!done && r) {
+          done = true;
+          resolve(r);
         }
-        return r;
-      })
-      .catch(() => caches.match(e.request)),
+      };
+      // Slow network: use the cached copy if there is one (else keep waiting for the network).
+      const timer = setTimeout(() => caches.match(e.request).then(finish), NETWORK_WAIT);
+      network.then(
+        (r) => {
+          clearTimeout(timer);
+          finish(r);
+        },
+        // Offline: the cached copy, or the browser's own error if nothing is cached.
+        () => {
+          clearTimeout(timer);
+          caches.match(e.request).then((r) => finish(r || Response.error()));
+        },
+      );
+    }),
   );
 });

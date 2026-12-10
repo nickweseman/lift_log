@@ -42,6 +42,9 @@ The work goes in phases; do one phase at a time and stop for the user's check.
     chest sessions filled; 32 names split, "Notes on Matrix Versa line" untouched.
   - 2026-12-10: list badge shows the weight PR (`bestWeight()`/`bestLabel()`) instead of the stored starting
     `weight`; the logger shows `PREVIOUS_SESSIONS` = 5 previous sessions (was 3). Deployed 2026-12-10.
+  - 2026-12-10 (not deployed), break-and-speed pass: unsynced flag persisted (fixes an offline workout being
+    lost when the app restarts before uploading), identical pulls skip the redraw, uploads coalesced (1 s) and
+    flushed on hide, History paged by 30, service worker falls back to cache after 2.5 s on a weak network.
   - 2026-12-10 (not deployed): go-up cue (`goUpCue()`), progress chart (new `public/js/ui-chart.js`, cache
     `pf-lift-log-v13-static`), `assisted` flag, clear "NOT SYNCED" on refused cloud saves + data size in Settings.
   - 2026-12-10, FIRST rotation (not deployed): optional `firstRotation` flag (default by name: chest/incline/
@@ -69,8 +72,10 @@ The work goes in phases; do one phase at a time and stop for the user's check.
   and buttons call globals through inline `onclick="..."`. So app functions must stay global
   (no ES modules, no bundler) unless the user approves a bigger rewrite.
 - All user text going into HTML must go through `esc()`.
-- Every change mutates `state`, then calls `save()` (localStorage at once, cloud push 250 ms later,
-  retry every 3 s while offline), then `render()`.
+- Every change mutates `state`, then calls `save()` (localStorage at once, cloud push 1 s after the last change
+  or at once when the app is hidden, retry every 3 s while offline, 60 s while the cloud refuses), then `render()`.
+  Unsynced changes are flagged in localStorage `pf-liftlog-v2:unsynced`, so a restart uploads them instead of
+  pulling the older cloud copy over them.
 - `pull()` runs on start, tab focus, reconnect and pull-down; it replaces local `state` with the cloud
   copy whenever there are no unsynced local changes. Whole-document last write wins.
 - Screen state is in globals: `page`, `selected`, `adding`, `editingExercise`, `editingSession`, `editingPlates`.

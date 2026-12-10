@@ -68,7 +68,15 @@ window.addEventListener('online', () => {
 });
 
 window.addEventListener('visibilitychange', () => {
-  if (!document.hidden && navigator.onLine) {
+  // Leaving the app: upload now instead of waiting out PUSH_DELAY (the phone may suspend the page).
+  if (document.hidden) {
+    if (dirty) {
+      clearTimeout(syncTimer);
+      push();
+    }
+    return;
+  }
+  if (navigator.onLine) {
     if (dirty) push();
     else pull(true);
   }

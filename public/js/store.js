@@ -94,12 +94,27 @@ if (
 )
   state.category = null;
 
+// Set while this device has changes the cloud has not accepted yet. Kept in localStorage (its own key;
+// KEY is untouched) so that unsynced changes survive the app being closed: without it, the next start
+// would pull the older cloud copy over them.
+const UNSYNCED_KEY = KEY + ':unsynced';
+function setDirty(value) {
+  dirty = value;
+  try {
+    if (value) localStorage.setItem(UNSYNCED_KEY, '1');
+    else localStorage.removeItem(UNSYNCED_KEY);
+  } catch {}
+}
+
+// Wait this long after the last change before uploading, so a burst of taps is one upload.
+const PUSH_DELAY = 1000;
+
 let page = 'today',
   selected = null,
   cloudStatus = 'Connecting…',
   syncTimer = null,
   syncing = false,
-  dirty = false,
+  dirty = localStorage.getItem(UNSYNCED_KEY) === '1',
   revision = 0,
   pullStartY = null,
   pullStartedAt = 0;
@@ -123,10 +138,10 @@ function toast(s) {
 
 function save() {
   localStorage.setItem(KEY, JSON.stringify(state));
-  dirty = true;
+  setDirty(true);
   revision++;
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => push(), 250);
+  syncTimer = setTimeout(() => push(), PUSH_DELAY);
 }
 
 async function api(method, data) {
@@ -153,7 +168,11 @@ async function pull(automatic = false) {
   renderStatus();
   try {
     const response = await api('GET');
-    if (response.data) {
+    // Same as this device already has (the usual case on tab focus): nothing to replace or redraw, so a
+    // half-filled form or note on screen is left alone.
+    if (response.data && JSON.stringify(response.data) === JSON.stringify(state)) {
+      // up to date
+    } else if (response.data) {
       state = response.data;
       state.session ||= fresh().session;
       state.session.orders ||= {};
@@ -166,12 +185,12 @@ async function pull(automatic = false) {
       )
         state.category = null;
       localStorage.setItem(KEY, JSON.stringify(state));
-      dirty = false;
+      setDirty(false);
       // Cloud data from an older version: convert it and upload the converted copy.
       if (migrateState(state)) save();
       render();
     } else {
-      dirty = true;
+      setDirty(true);
       revision++;
       await push(true);
     }
@@ -204,12 +223,12 @@ async function push(force = false) {
   renderStatus();
   try {
     await api('POST', snapshot);
-    if (version === revision) dirty = false;
+    if (version === revision) setDirty(false);
     refused = null;
     cloudStatus =
       'Synced · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   } catch (e) {
-    dirty = true;
+    setDirty(true);
     const status = e?.status >= 400 && e.status < 500 ? e.status : null;
     if (status && refused !== status)
       toast(
