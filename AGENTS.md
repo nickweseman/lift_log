@@ -41,10 +41,11 @@ matches it. Details of each change: README version history (V11-V14) and docs/da
     connection can load some files new and some cached, until the next open.
 
 ### Waiting on the user (as of 2026-12-10)
-- Check the deploy on the phone (Settings, then Sync now).
-- In the app, by hand: set the machine of "Elevate Core Knee Raises", "Captains Chair Knee Raises" and "Elevate Core -
-  Intermediate Scrunches". The live data was converted before those machines were known, and it is never re-split.
-- Is "Chest press · Matrix Ultra" part of the FIRST round robin? If not, the user unticks FIRST rotation on it.
+- Done by the user: checked the deploy on the phone; set the machines of the two Knee Raises and Intermediate Scrunches.
+- "Chest press · Matrix Ultra" is NOT in the round robin (only used when the main machine is unavailable): the user
+  turns off Track order AND FIRST rotation on it in the app (both boxes, until the fix below is deployed).
+- Not deployed yet: in Edit exercise, unticking Track order now also takes the exercise out of the FIRST rotation
+  (before, a still-ticked rotation box turned tracking back on).
 - Choices made without an answer, so change them if the user says so: newly tracked exercises default to SECOND (like the
   chest presses), and the go-up cue resets reps to 8.
 - Next Phase 2 ideas offered but not chosen: warm-up sets worked out from the working weight, and a rest timer.

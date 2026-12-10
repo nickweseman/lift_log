@@ -114,3 +114,28 @@ test('Add exercise saves the FIRST rotation choice', () => {
   const added = app.json('state.exercises').at(-1);
   assert.deepEqual([added.firstRotation, added.trackOrder], [true, true]);
 });
+
+test('Edit exercise: unticking only Track order turns order tracking and the rotation off', () => {
+  const app = appWith({
+    history: [first('e6', '2026-12-10'), first('e8', '2026-12-07'), first('e7', '2026-12-02')],
+  });
+  app.run(`openEditExercise('e7')`);
+  assert.match(app.el('view').innerHTML, /id="editFirstRotation" checked/);
+  app.el('editExName').value = app.run(`ex('e7').name`);
+  app.el('editMachine').value = '';
+  app.queries.set('input[name="editGroup"]:checked', [{ value: 'Chest & Abs' }]);
+  app.el('editIncrement').value = '5';
+  app.el('editSortOrder').value = '';
+  app.el('editTrackOrder').checked = false;
+  app.el('editFirstRotation').checked = true; // left as it was
+  app.run('updateExercise({preventDefault(){}})');
+  assert.deepEqual(app.json(`[ex('e7').trackOrder, ex('e7').firstRotation]`), [false, false]);
+  assert.equal(app.run(`tracksOrder(ex('e7'))`), false);
+  assert.equal(
+    app.run(`nextFirst('Chest & Abs')`),
+    'e8',
+    'rotation is now chest press HS / incline',
+  );
+  app.run(`openEx('e7')`);
+  assert.doesNotMatch(app.el('view').innerHTML, /Exercise order/, 'no FIRST/SECOND/THIRD picker');
+});

@@ -106,7 +106,8 @@ function updateExercise(event) {
     toast('Enter a name and select a group');
     return;
   }
-  const wasTrackingOrder = tracksOrder(e);
+  const wasTrackingOrder = tracksOrder(e),
+    wasInRotation = inFirstRotation(e);
   e.name = name;
   e.groups = list;
   e.group = list[0];
@@ -114,8 +115,13 @@ function updateExercise(event) {
   e.plateLoaded = $('editPlateLoaded').checked;
   e.repsRL = $('editRepsRL').checked;
   e.assisted = $('editAssisted').checked;
-  e.firstRotation = $('editFirstRotation').checked;
-  e.trackOrder = $('editTrackOrder').checked || e.firstRotation;
+  // The rotation needs order tracking: ticking FIRST rotation turns tracking on; unticking Track order
+  // takes the exercise out of the rotation (so a still-ticked rotation box cannot switch tracking back on).
+  const track = $('editTrackOrder').checked,
+    rotation = $('editFirstRotation').checked;
+  const rotationTurnedOn = rotation && !wasInRotation;
+  e.trackOrder = track || rotationTurnedOn;
+  e.firstRotation = e.trackOrder && rotation;
   e.machine = $('editMachine').value.trim();
   e.sortOrder = readSortOrder('editSortOrder');
   e.notes = $('editExNotes').value.trim();
