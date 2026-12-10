@@ -42,7 +42,7 @@ state = {
 | `machine` | string (optional) | Equipment line, e.g. `Hammer Strength`, `Matrix Ultra`; `''` = none. Shown as a chip after the name. Missing → `migrateState()` splits it out of `name` (`splitMachine()`: Hammer Strength, Matrix Ultra/Versa/Magnum/Aura; names starting "Notes" are left alone) and sets it (possibly `''`). Once present it is never re-derived. |
 | `group` | string | Legacy single group (`Chest`, `Back`, `Abs`, ...) or first of `groups`. |
 | `groups` | string[] (optional) | Body-part categories (`CATS`). If missing, `groups()` infers them from `name`/`group`. |
-| `weight` | string | Starting weight when there is no history (e.g. `'110'`, `'5 × 45 plates'`). |
+| `weight` | string | Starting weight for the first session's default sets when there is no history (e.g. `'110'`). Not shown in lists: the list badge is the weight PR (`bestWeight()`: heaviest logged set in history or today, any position; per side if plate-loaded; `—` if none). |
 | `notes` | string | Cues shown on the logger. |
 | `previous` | string | Text imported from the user's old notes; shown until real history exists. |
 | `increment` | 5 \| 2.5 (optional) | Weight stepper size; anything else means 5. |

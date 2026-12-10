@@ -10,10 +10,30 @@ function sessionOrder(id) {
   return state.session.orders?.[id] || DEFAULT_ORDER;
 }
 
+const PREVIOUS_SESSIONS = 5; // previous sessions shown on the logger
+
 function recent(id, order = null) {
   const rows = state.history.filter((h) => h.sets?.[id]?.some((s) => s.logged));
-  if (!order) return rows.slice(0, 3);
-  return rows.filter((h) => (h.orders?.[id] || DEFAULT_ORDER) === order).slice(0, 3);
+  if (!order) return rows.slice(0, PREVIOUS_SESSIONS);
+  return rows
+    .filter((h) => (h.orders?.[id] || DEFAULT_ORDER) === order)
+    .slice(0, PREVIOUS_SESSIONS);
+}
+
+// Heaviest weight ever logged for an exercise (its weight PR): all saved sessions, every position, plus
+// sets checked off today. Per side for plate-loaded exercises. null when nothing above 0 is logged.
+function bestWeight(id) {
+  let best = 0;
+  for (const h of [...state.history, state.session])
+    for (const s of h.sets?.[id] || []) if (s.logged) best = Math.max(best, Number(s.weight) || 0);
+  return best > 0 ? best : null;
+}
+
+// Text for the badge on the right of each exercise in the list: its weight PR.
+function bestLabel(e) {
+  const best = bestWeight(e.id);
+  if (best == null) return '—';
+  return plateLoaded(e) ? `${best} lb/side` : `${best} lb`;
 }
 
 // Run when order tracking is switched ON for an exercise that already has history: every saved

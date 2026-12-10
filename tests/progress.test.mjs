@@ -12,7 +12,7 @@ function appWith(opts) {
 
 const triceps = (id, date, rows) => session({ id, date, sets: { e9: rows } });
 
-test('recent returns up to 3 sessions with logged sets, newest first as stored', () => {
+test('recent returns up to 5 sessions with logged sets, newest first as stored', () => {
   const app = appWith({
     history: [
       triceps('h1', '2026-11-04', [row(100, 8)]),
@@ -20,9 +20,11 @@ test('recent returns up to 3 sessions with logged sets, newest first as stored',
       triceps('h3', '2026-11-02', [row(95, 8)]),
       triceps('h4', '2026-11-01', [row(95, 8)]),
       triceps('h5', '2026-10-31', [row(90, 8)]),
+      triceps('h6', '2026-10-30', [row(90, 8)]),
+      triceps('h7', '2026-10-29', [row(85, 8)]),
     ],
   });
-  assert.deepEqual(app.json(`recent('e9').map(h => h.id)`), ['h1', 'h3', 'h4']);
+  assert.deepEqual(app.json(`recent('e9').map(h => h.id)`), ['h1', 'h3', 'h4', 'h5', 'h6']);
 });
 
 test('recent filters by order; a missing order counts as SECOND', () => {

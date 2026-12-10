@@ -40,7 +40,7 @@ function listing() {
   const matches = sortExercises(
     state.exercises.filter((e) => !e.archived && groups(e).includes(state.category)),
   );
-  return `<div class="section">${esc(state.category || 'Choose a body part')} ${state.category ? '<span class="tiny"> · ' + matches.length + ' exercises</span>' : ''}</div>${!state.category ? '<div class="card desc">Choose one of the four body-part groups above to see its compatible exercises.</div>' : matches.map((e) => `<button class="ex" onclick="openEx('${e.id}')"><div class="grow"><div class="exname">${exerciseTitle(e)}</div><div class="exsmall">Last: ${esc(lastInfo(e.id))}</div></div><span class="pill">${plateLoaded(e) ? 'PLATES' : esc(e.weight || '—') + ' lb'}</span><b>›</b></button>`).join('') + `<button class="btn subtle full" style="margin-top:12px" onclick="openAdd()">＋ Add exercise</button>`}`;
+  return `<div class="section">${esc(state.category || 'Choose a body part')} ${state.category ? '<span class="tiny"> · ' + matches.length + ' exercises</span>' : ''}</div>${!state.category ? '<div class="card desc">Choose one of the four body-part groups above to see its compatible exercises.</div>' : matches.map((e) => `<button class="ex" onclick="openEx('${e.id}')"><div class="grow"><div class="exname">${exerciseTitle(e)}</div><div class="exsmall">Last: ${esc(lastInfo(e.id))}</div></div><span class="pill" title="Heaviest weight logged (PR)">${esc(bestLabel(e))}</span><b>›</b></button>`).join('') + `<button class="btn subtle full" style="margin-top:12px" onclick="openAdd()">＋ Add exercise</button>`}`;
 }
 
 function todaysLogged() {
