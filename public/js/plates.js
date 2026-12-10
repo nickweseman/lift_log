@@ -24,7 +24,3 @@ function plateLabel(row) {
   const plates = plateList(row);
   return plates.length ? plates.join(' + ') : 'No plates';
 }
-
-function weightLabel(e, row) {
-  return plateLoaded(e) ? plateLabel(row) + ' / side' : String(row.weight) + ' lb';
-}

@@ -2,8 +2,17 @@
 <project version="4">
   <component name="ChangeListManager">
     <list default="true" id="aadb58dc-a83f-47a1-8a88-ef806e54b220" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/netlify.toml" beforeDir="false" afterPath="$PROJECT_DIR$/netlify.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/netlify/lib/sync-handler.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/netlify/lib/sync-handler.mjs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/public/index.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/js/exercise-rules.js" beforeDir="false" afterPath="$PROJECT_DIR$/public/js/exercise-rules.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/js/plates.js" beforeDir="false" afterPath="$PROJECT_DIR$/public/js/plates.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/js/progress.js" beforeDir="false" afterPath="$PROJECT_DIR$/public/js/progress.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/js/store.js" beforeDir="false" afterPath="$PROJECT_DIR$/public/js/store.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/js/ui-today.js" beforeDir="false" afterPath="$PROJECT_DIR$/public/js/ui-today.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/manifest.webmanifest" beforeDir="false" afterPath="$PROJECT_DIR$/public/manifest.webmanifest" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/sw.js" beforeDir="false" afterPath="$PROJECT_DIR$/public/sw.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/sync-function.test.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/tests/sync-function.test.mjs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />

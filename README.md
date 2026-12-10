@@ -18,6 +18,8 @@ python -m http.server 8000 --directory public   # local preview (cloud sync show
 
 Netlify settings come from `netlify.toml`: publish directory `public`, functions `netlify/functions`, no build command.
 
+Cloud backups: before the first save of each day (UTC), the server keeps a copy of the previous data under `backups/YYYY-MM-DD` (newest 30). To restore: `netlify blobs:get pf-workouts-v2 backups/<date> -O restore.json`, then Settings → Import JSON. See `docs/data-model.md`.
+
 Deploying: automatic deploys on push are turned off to save Netlify credits (each production deploy costs 15 of the Free plan's 300 a month). Push freely, then deploy with the Netlify CLI (`npm i -g netlify-cli`, `netlify login`, `netlify link`): `npm run deploy` for production, or `npm run deploy:preview` for a private draft URL. Both run the tests first. Every deploy of the site, drafts included, uses the same live workout data.
 
 The app requires no password. All users of this same deployment share **one public, writable data store**. Anyone who knows the website address can potentially see or edit your workout data. Do not put sensitive information in workout notes.
@@ -65,7 +67,7 @@ After saving a workout, the selected body part resets. On reopening the app, a c
 Leg press (back on floor) and hack squat now use a per-side plate picker by default. Plate-loaded mode can be enabled for any exercise in Add/Edit exercise. Each logged set stores both the list of plates on one side and their summed per-side weight for historical comparisons. The weight does not include sled weight; keep mode consistent for comparable PRs. Existing numeric history is converted to a suggested plate breakdown for display. Exercise and session editing support the plate picker.
 
 
-## V12 – Configurable right/left reps
+## V11 – Configurable right/left reps
 - Add Exercise has **Reps R/L**, off by default. Enable it for unilateral exercises to show separate right and left rep steppers for every working set.
 - Edit Exercise also has the toggle, preserving support for the existing cable side-deltoid exercise and historical session data.
 - A newly enabled R/L exercise initializes left reps to the corresponding right reps for preexisting in-progress sets.

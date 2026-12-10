@@ -37,6 +37,4 @@ test('plateList prefers stored plates, else derives them from weight', () => {
 test('labels', () => {
   assert.equal(app.run('plateLabel({plates:[45,10]})'), '45 + 10');
   assert.equal(app.run('plateLabel({weight:0})'), 'No plates');
-  assert.equal(app.run("weightLabel({id:'e3'}, {plates:[45]})"), '45 / side');
-  assert.equal(app.run("weightLabel({id:'e9'}, {weight:110})"), '110 lb');
 });

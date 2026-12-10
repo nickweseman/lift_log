@@ -6,7 +6,17 @@ The same document lives in two places:
 | Where | Name | Notes |
 | --- | --- | --- |
 | Browser localStorage | key `pf-liftlog-v2` | Written on every `save()`. Legacy key `pf-liftlog-v1` is read once if v2 is missing. |
-| Netlify Blobs | store `pf-workouts-v2`, key `shared-workout-database` | Written by `POST /api/sync` (whole document, last write wins, max 1,000,000 chars). |
+| Netlify Blobs | store `pf-workouts-v2`, key `shared-workout-database` | Written by `POST /api/sync` (whole document, last write wins, max 5,000,000 chars; was 1,000,000 until 2026-12). |
+| Netlify Blobs | same store, keys `backups/YYYY-MM-DD` (UTC day) | Daily snapshot: before the first save of a UTC day, the server copies the current document here. Newest 30 kept. Read-only for the app. |
+
+Size: the document was about 200 KB on 2026-12-10 (56 sessions over 2 months, about 100 KB/month).
+The real ceiling is about 5 MB (Netlify Function request bodies max 6 MB; browser localStorage about 5 MB),
+so roughly four years at that rate. Plan archiving or splitting history before then.
+
+Restore a backup (read-only commands, run from the repo with the Netlify CLI):
+`netlify blobs:list pf-workouts-v2 --prefix backups/`, then
+`netlify blobs:get pf-workouts-v2 backups/2026-12-11 -O restore.json`, then import `restore.json`
+in the app (Settings → Import JSON), which replaces the data and syncs it.
 
 **Never rename these keys.** Every device and the live cloud copy would lose their data.
 Tests in `tests/store.test.mjs` and `tests/sync-function.test.mjs` pin them.

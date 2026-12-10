@@ -41,6 +41,32 @@ test('opening an exercise shows its logger', () => {
   assert.match(app.el('view').innerHTML, /Log working sets/);
 });
 
+test('just opening an exercise does not save or upload; the first edit does', () => {
+  const app = appWith();
+  const before = app.storage.get('pf-liftlog-v2');
+  app.timers.length = 0;
+  app.run(`openEx('e9'); go('today'); openEx('e3')`);
+  assert.equal(app.storage.get('pf-liftlog-v2'), before);
+  assert.equal(app.timers.filter((t) => t.ms === 250).length, 0, 'no cloud push scheduled');
+  assert.equal(app.run('dirty'), false);
+  app.run(`change('e9', 0, 'reps', 1)`);
+  assert.equal(JSON.parse(app.storage.get('pf-liftlog-v2')).session.sets.e9[0].reps, 9);
+  assert.equal(app.timers.at(-1).ms, 250);
+});
+
+test('Today screen shows plates for plate-loaded sets and lb for the rest', () => {
+  const app = appWith({
+    sessionSets: {
+      e3: [row(90, 10, { plates: [45, 45] })],
+      e9: [row(100, 8)],
+    },
+  });
+  const view = app.el('view').innerHTML;
+  assert.match(view, /45 \+ 45 \/ side · 10 reps/);
+  assert.match(view, /8 × 100 lb/);
+  assert.doesNotMatch(view, /10 × 90 lb/);
+});
+
 test('checking a heavier set celebrates a weight PR once', () => {
   const app = appWith({ history: triceps([row(100, 8), row(100, 7)]) });
   app.run(`sets('e9')[0].weight = 105; toggle('e9', 0)`);

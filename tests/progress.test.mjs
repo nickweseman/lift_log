@@ -69,7 +69,7 @@ test('lastDefaults: heaviest previous weight rounded to the increment, previous 
   assert.equal(app.json(`lastDefaults('e9')`).weight, 82.5);
 });
 
-test('sets() creates at least 3 unlogged rows from defaults and saves', () => {
+test('sets() creates at least 3 unlogged rows from defaults without saving', () => {
   const app = appWith();
   const rows = app.json(`sets('e9')`);
   assert.deepEqual(rows, [
@@ -77,7 +77,7 @@ test('sets() creates at least 3 unlogged rows from defaults and saves', () => {
     { weight: 110, reps: 8, repsL: null, logged: false },
     { weight: 110, reps: 8, repsL: null, logged: false },
   ]);
-  assert.ok(JSON.parse(app.storage.get('pf-liftlog-v2')).session.sets.e9);
+  assert.equal(app.storage.get('pf-liftlog-v2'), undefined, 'viewing must not write storage');
 });
 
 test('sets() fills left reps for R/L exercises and plates for plate-loaded ones', () => {

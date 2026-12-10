@@ -132,7 +132,9 @@ function sets(id) {
         row.weight = plateTotal(row.plates);
       }
     }
-    save();
+    // Not saved here: just viewing an exercise must not upload. The rows are saved with the
+    // first real edit (change/toggle/addSet/... all call save()); until then a pull may drop
+    // them and they are simply rebuilt from the same defaults.
   }
   return state.session.sets[id];
 }

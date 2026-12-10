@@ -28,10 +28,6 @@ test('legacy exercises infer groups from name and old single group', () => {
   assert.deepEqual(groupsOf({ name: 'Mystery machine', group: '' }), ['Other']);
 });
 
-test('category is the first group', () => {
-  assert.equal(app.run(`category({name:'x', groups:['Back','Other']})`), 'Back');
-});
-
 test('every starting exercise lands in at least one known category', () => {
   const cats = app.json('CATS');
   for (const e of app.json('initial')) {

@@ -19,6 +19,14 @@ The work goes in phases; do one phase at a time and stop for the user's check.
   - 2026-12-10: the user linked the EXISTING Netlify site to the GitHub repo (branch `master`). The first
     Git-linked deploy worked, with all workouts present. Later the same day the user STOPPED continuous
     deployment to save credits: pushes no longer deploy (see Deploy).
+- Phase 1.5 (from Phase 1's open items, chosen by the user): done 2026-12-10, waiting for "push and deploy".
+  - Cloud size limit raised from 1 MB to 5 MB (`MAX_BYTES`).
+  - Daily cloud backups: `backups/YYYY-MM-DD` in the same Blobs store, newest 30 kept (see docs/data-model.md
+    for how to restore). Tested against the real `@netlify/blobs` library on its local server.
+  - Opening an exercise no longer saves or uploads (`sets()` no longer calls `save()`).
+  - Today screen shows plates for plate-loaded sets. Removed unused `weightLabel()`, `category()`, `syncedRevision`.
+    Theme colors now all `#101218`. The README's first "V12" heading is now V11.
+    Service worker cache is `pf-lift-log-v12-static`.
 - Phase 2 (new features): not started; the user will describe it.
 
 ## Layout
@@ -34,7 +42,8 @@ The work goes in phases; do one phase at a time and stop for the user's check.
 - `netlify/functions/sync.mjs` → `netlify/lib/sync-handler.mjs`: GET/POST `/api/sync`.
 - `docs/data-model.md`: the stored JSON shape and the PR/regression rules. **Read it before touching data.**
 - `tests/`: `node:test` unit tests. `tests/helpers/load-app.mjs` runs the real browser scripts in a
-  Node `vm` with a fake DOM/localStorage/fetch/timers.
+  Node `vm` with a fake DOM/localStorage/fetch/timers. `sync-blobs-integration.test.mjs` runs the sync
+  handler against the real `@netlify/blobs` library on its local `BlobsServer` (temp folder, never Netlify).
 - `README.md`: user-facing notes and the version history (V3–V12).
 
 ## How the app works
@@ -107,10 +116,9 @@ Drafts (`https://<id>--glittery-muffin-2af2b5.netlify.app`) are behind Netlify l
 get 401, so the user checks them in their own browser.
 Rollback: Netlify → Deploys → pick an older deploy → Publish deploy (free; code only; data unaffected).
 
-## Open items (found in Phase 1, not changed)
-- Unused code: `weightLabel()`, `category()`, the `syncedRevision` variable.
-- `todaysLogged()` shows plate-loaded sets as `reps × weight lb`; `savedToday()` and History show plates.
-- Opening an exercise calls `sets(id)`, which creates rows and `save()`s during render, so just viewing an exercise causes a cloud push.
-- Sync is whole-document last write wins: two devices with unsynced edits overwrite each other.
-- The cloud document is capped at 1 MB and history only grows; no size warning in the app.
-- README has two "V12" headings (no V11). `manifest.webmanifest` theme color `#101118` vs page meta `#11141a`.
+## Open items
+- Sync is whole-document last write wins: two devices with unsynced edits overwrite each other. The user
+  declined a fix for now (2026-12-10); revisit if they log from more than one device.
+- No auth: anyone with the site URL can read and write the data (the user declined a passphrase for now).
+- History only grows. At about 100 KB/month the 5 MB ceiling is roughly four years away; the app shows no size warning.
+  A save over the limit gets 413, and the client just shows "Offline · retrying" forever.

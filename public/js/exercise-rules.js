@@ -15,10 +15,6 @@ function groups(e) {
   return ['Other'];
 }
 
-function category(e) {
-  return groups(e)[0];
-}
-
 function isChestOrder(e) {
   return /chest press|incline press/i.test(e.name);
 }

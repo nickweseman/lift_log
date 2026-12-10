@@ -55,7 +55,6 @@ let page = 'today',
   syncing = false,
   dirty = false,
   revision = 0,
-  syncedRevision = 0,
   pullStartY = null,
   pullStartedAt = 0;
 
@@ -147,7 +146,6 @@ async function push(force = false) {
   renderStatus();
   try {
     await api('POST', snapshot);
-    syncedRevision = version;
     if (version === revision) dirty = false;
     cloudStatus =
       'Synced · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
