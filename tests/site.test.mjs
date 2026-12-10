@@ -46,3 +46,16 @@ test('netlify.toml publishes public/ and routes /api/sync to the function', () =
   assert.match(toml, /from = "\/api\/sync"\s+to = "\/\.netlify\/functions\/sync"\s+status = 200/);
   assert.ok(existsSync(path.join(ROOT, 'netlify/functions/sync.mjs')));
 });
+
+test('netlify.toml is well-formed: every line is blank, a comment, a [table], or key = value', () => {
+  const lines = read(ROOT, 'netlify.toml').split(/\r?\n/);
+  const ok =
+    /^\s*(#.*)?$|^\s*\[\[?[\w.]+\]\]?\s*$|^\s*[\w.-]+\s*=\s*("[^"]*"|\d+|true|false)\s*(#.*)?$/;
+  lines.forEach((line, i) => assert.match(line, ok, `netlify.toml line ${i + 1}: ${line}`));
+  for (const table of ['[build]', '[functions]', '[[redirects]]']) {
+    assert.ok(
+      lines.some((l) => l.trim() === table),
+      `missing ${table}`,
+    );
+  }
+});
