@@ -49,6 +49,7 @@ state = {
 | `plateLoaded` | boolean (optional) | Per-side plate picker. Missing → on only for `e3` (leg press) and `e4` (hack squat). |
 | `repsRL` | boolean (optional) | Separate right/left reps. Missing → on only if the name contains "cable side". |
 | `trackOrder` | boolean (optional) | FIRST / SECOND / THIRD-or-later tracking (`tracksOrder()`). Missing → on only if the name contains "chest press" or "incline press". Switching it ON in Edit exercise backfills `orders` on past sessions (see below). |
+| `firstRotation` | boolean (optional) | In the FIRST rotation (`inFirstRotation()`): the order-tracked member of a body-part group whose latest saved FIRST session is oldest (never = oldest) gets a NEXT FIRST badge (`nextFirst()`), shown only with 2+ members. Missing → on for names containing "chest press" or "incline press" (incl. Decline Chest Press). Checking it in a form also sets `trackOrder: true`. |
 | `sortOrder` | 1–10 \| null (optional) | Rank in lists (`sortExercises()`): ranked first by rank; blank and tied ranks by most recent saved session with logged sets; never-used last, then by name. |
 | `archived` | true (optional) | Deleted from choices; history still shows it. |
 

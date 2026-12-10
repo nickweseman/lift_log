@@ -94,6 +94,17 @@ function exerciseTitle(e, fallback = '') {
   return esc(e.name) + (e.machine ? ` <span class="machine">${esc(e.machine)}</span>` : '');
 }
 
+// FIRST rotation: the user starts each workout with a different exercise of the rotation, always the one
+// done FIRST least recently (nextFirst() in progress.js). Explicit firstRotation flag, else on for the
+// chest/incline/decline presses. Only order-tracked exercises take part.
+function inFirstRotation(e) {
+  if (!tracksOrder(e)) return false;
+  return (
+    e?.firstRotation === true ||
+    (e?.firstRotation == null && /chest press|incline press/i.test(e?.name || ''))
+  );
+}
+
 function interval(e) {
   return Number(e.increment) === 2.5 ? 2.5 : 5;
 }

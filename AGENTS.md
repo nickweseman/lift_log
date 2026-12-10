@@ -41,7 +41,9 @@ The work goes in phases; do one phase at a time and stop for the user's check.
     rules in docs/data-model.md. Dry run on the 2026-12-10 backup: 14 → second, 11 → third, 4 unset
     chest sessions filled; 32 names split, "Notes on Matrix Versa line" untouched.
   - 2026-12-10: list badge shows the weight PR (`bestWeight()`/`bestLabel()`) instead of the stored starting
-    `weight`; the logger shows `PREVIOUS_SESSIONS` = 5 previous sessions (was 3).
+    `weight`; the logger shows `PREVIOUS_SESSIONS` = 5 previous sessions (was 3). Deployed 2026-12-10.
+  - 2026-12-10, FIRST rotation (not deployed): optional `firstRotation` flag (default by name: chest/incline/
+    decline presses); `nextFirst(category)` badges the member done FIRST least recently ("NEXT FIRST").
 
 ## Layout
 - `public/index.html`: page shell and the ordered `<script>` list.
