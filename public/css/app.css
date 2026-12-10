@@ -651,3 +651,33 @@ button:active {
 body.modal-open {
   overflow: hidden;
 }
+
+/* Machine / equipment chip shown right after an exercise name (V14). */
+.machine {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #2e3445;
+  border: 1px solid #454b5e;
+  color: #dfe3f5;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  vertical-align: 2px;
+}
+.heading h2 .machine {
+  font-size: 12px;
+}
+
+/* Three position buttons: FIRST, SECOND, THIRD / AFTER. */
+.grid.three {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.grid.three .group {
+  padding: 14px 8px;
+}
+.grid.three .group strong {
+  font-size: 14px;
+}

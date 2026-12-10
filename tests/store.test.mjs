@@ -28,7 +28,7 @@ test('v1 local data is migrated when no v2 data exists', () => {
     history: [session({ id: 'h', date: '2026-01-01', sets: { x1: [row(50, 8)] } })],
   };
   const app = loadApp({ storage: { 'pf-liftlog-v1': JSON.stringify(old) } });
-  assert.deepEqual(app.json('state.exercises'), old.exercises);
+  assert.deepEqual(app.json('state.exercises'), [{ ...old.exercises[0], machine: '' }]);
   assert.equal(app.json('state.history').length, 1);
   assert.deepEqual(app.json('state.session.orders'), {});
 });

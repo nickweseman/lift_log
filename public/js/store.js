@@ -4,12 +4,53 @@
 let state;
 
 function fresh() {
-  return {
+  const s = {
     exercises: structuredClone(initial),
     category: null,
     session: { date: new Date().toISOString(), sets: {}, notes: {}, orders: {} },
     history: [],
   };
+  migrateState(s); // the built-in catalog still has machines in its names
+  return s;
+}
+
+// Brings data saved by older versions up to date, in place. Safe to run any number of times (once
+// converted, nothing is left to change). Returns true if anything changed.
+// - V14 positions: 'after' (second or later) becomes 'third' when the session note says 3rd, 4th,
+//   last..., else 'second'. Saved sessions of order-tracked exercises with no stored position (old
+//   chest-press sessions, which meant 'after') get one the same way.
+// - V14 machines: exercises without a `machine` field get it split out of their name.
+function migrateState(s) {
+  let changed = false;
+  const tracked = new Set((s.exercises || []).filter((e) => tracksOrder(e)).map((e) => e.id));
+  const fromAfter = (note) => (orderFromNote(note) === 'third' ? 'third' : 'second');
+  for (const h of s.history || []) {
+    for (const [id, order] of Object.entries(h.orders || {}))
+      if (order === 'after') {
+        h.orders[id] = fromAfter(h.notes?.[id]);
+        changed = true;
+      }
+    for (const id of Object.keys(h.sets || {}))
+      if (tracked.has(id) && !h.orders?.[id]) {
+        h.orders ||= {};
+        h.orders[id] = fromAfter(h.notes?.[id]);
+        changed = true;
+      }
+  }
+  const current = s.session?.orders || {};
+  for (const [id, order] of Object.entries(current))
+    if (order === 'after') {
+      current[id] = fromAfter(s.session.notes?.[id]);
+      changed = true;
+    }
+  for (const e of s.exercises || [])
+    if (e.machine === undefined) {
+      const split = splitMachine(e.name);
+      e.name = split.name;
+      e.machine = split.machine;
+      changed = true;
+    }
+  return changed;
 }
 
 try {
@@ -39,6 +80,11 @@ state.session ||= fresh().session;
 state.session.orders ||= {};
 
 state.history ||= [];
+
+// Convert old local data in memory and on this device, WITHOUT marking it dirty: a stale device must
+// not push its old copy over newer cloud data. The startup pull() fetches the cloud copy, converts
+// that, and uploads the result.
+if (migrateState(state)) localStorage.setItem(KEY, JSON.stringify(state));
 
 // Do not restore an old body-part choice for a session with no logged sets.
 if (
@@ -121,6 +167,8 @@ async function pull(automatic = false) {
         state.category = null;
       localStorage.setItem(KEY, JSON.stringify(state));
       dirty = false;
+      // Cloud data from an older version: convert it and upload the converted copy.
+      if (migrateState(state)) save();
       render();
     } else {
       dirty = true;

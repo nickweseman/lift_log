@@ -82,3 +82,9 @@ In Add/Edit Exercise, choose a rank from 1 to 10, or leave it blank (default). R
 Add Exercise and Edit Exercise have a **Track order** checkbox below Reps R/L. When it is on, the exercise works like the chest presses: pick FIRST or SECOND / AFTER while logging, and previous sets, PRs and regression alerts compare only with sessions done in the same position. Chest and incline presses stay on by default.
 
 Turning it on for an exercise that already has history fills in each past session's position from its note: "1st" means FIRST; "2nd", "3rd", "last" and similar mean SECOND / AFTER; no note, or a note without a position, means FIRST. Positions already saved are kept. Fix any session in History → Edit. Saved workouts now always record the position of order-tracked exercises.
+
+## V14: THIRD position, machines, smarter exercise order
+
+- **FIRST, SECOND, THIRD / AFTER.** Order-tracked exercises now have three positions. Existing SECOND / AFTER sessions were sorted by their notes: "3rd", "4th", "last" and similar → THIRD / AFTER; everything else → SECOND. The untapped default is SECOND.
+- **Machine is its own field.** Add and Edit exercise have a Machine box (suggestions: Hammer Strength, Matrix Ultra, Matrix Versa, Matrix Magnum, Matrix Aura, plus any you've used). It shows as a chip right after the name everywhere. Existing names were split once, e.g. "Shoulder press · Hammer Strength" → Shoulder press + Hammer Strength.
+- **Exercise order.** Sort order 1–10 still comes first. Blank or equal sort orders are now listed by most recently used; exercises never used go to the bottom.

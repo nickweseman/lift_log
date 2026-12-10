@@ -26,7 +26,7 @@ test('choosing a body part lists its exercises, sorted, without archived ones', 
   app.run(`ex('e19').sortOrder = 1; ex('e14').archived = true`);
   app.run(`setCat('Back')`);
   const view = app.el('view').innerHTML;
-  assert.match(view, /Back row · Hammer Strength/);
+  assert.match(view, /Back row <span class="machine">Hammer Strength<\/span>/);
   assert.doesNotMatch(view, /Hack squat/);
   assert.doesNotMatch(view, /Assisted pull-up · Rest days/);
   // ranked Ab crunch (e19) is listed before unranked Back row (e12)

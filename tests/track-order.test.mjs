@@ -1,4 +1,4 @@
-// Phase 2: FIRST vs SECOND / AFTER order tracking for any exercise.
+// Phase 2: FIRST / SECOND / THIRD-or-later order tracking for any exercise.
 // e12 = Back row (not order-tracked by default), e6 = Chest press · Hammer Strength (tracked by name).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -58,7 +58,7 @@ const backRowHistory = () => [
     date: '2026-12-03',
     sets: { e12: [row(65, 8)] },
     notes: { e12: '1st' },
-    orders: { e12: 'after' },
+    orders: { e12: 'second' },
   }),
   // a session without this exercise must not get an order for it
   session({ id: 's8', date: '2026-12-02', sets: { e9: [row(100, 8)] }, notes: { e12: '2nd' } }),
@@ -66,16 +66,16 @@ const backRowHistory = () => [
 
 test('backfillOrders sets past sessions from notes; no note or no position word = FIRST', () => {
   const app = appWith({ history: backRowHistory() });
-  assert.deepEqual(app.json(`backfillOrders('e12')`), { first: 4, after: 2 });
+  assert.deepEqual(app.json(`backfillOrders('e12')`), { first: 4, second: 1, third: 1 });
   const orders = Object.fromEntries(app.json('state.history').map((h) => [h.id, h.orders.e12]));
   assert.deepEqual(orders, {
     s1: 'first',
-    s2: 'after',
-    s3: 'after',
+    s2: 'second',
+    s3: 'third',
     s4: 'first',
     s5: 'first',
     s6: 'first',
-    s7: 'after',
+    s7: 'second',
     s8: undefined,
   });
 });
@@ -88,10 +88,10 @@ test('Add exercise form has the Track order checkbox right below Reps R/L', () =
   const order = html.indexOf('id="newTrackOrder"');
   assert.ok(rl > 0 && order > rl, 'Track order follows Reps R/L');
   assert.ok(order < html.indexOf('type="submit"'));
-  assert.match(html, /Track order \(FIRST vs SECOND \/ AFTER/);
+  assert.match(html, /Track order \(FIRST, SECOND, THIRD \/ AFTER/);
 });
 
-test('adding an exercise with Track order on gives it the FIRST / SECOND picker', () => {
+test('adding an exercise with Track order on gives it the FIRST / SECOND / THIRD picker', () => {
   const app = appWith({ category: 'Back' });
   app.run('openAdd()');
   app.el('newExerciseName').value = 'Ab wheel';
@@ -103,7 +103,8 @@ test('adding an exercise with Track order on gives it the FIRST / SECOND picker'
   assert.equal(added.name, 'Ab wheel');
   assert.equal(added.trackOrder, true);
   assert.match(app.el('view').innerHTML, /Exercise order/);
-  assert.match(app.el('view').innerHTML, /SECOND \/ AFTER/);
+  assert.match(app.el('view').innerHTML, /<strong>SECOND<\/strong>/);
+  assert.match(app.el('view').innerHTML, /<strong>THIRD \/ AFTER<\/strong>/);
 });
 
 test('adding an exercise with Track order off has no picker', () => {
@@ -133,8 +134,9 @@ test('turning Track order on for an existing exercise backfills its history and 
   editExercise(app, 'e12', { trackOrder: true });
   assert.equal(app.run(`ex('e12').trackOrder`), true);
   assert.equal(app.json('state.history')[0].orders.e12, 'first');
-  assert.equal(app.json('state.history')[1].orders.e12, 'after');
-  assert.match(app.el('toast').innerHTML, /Order tracking on · past: 4 first, 2 after/);
+  assert.equal(app.json('state.history')[1].orders.e12, 'second');
+  assert.equal(app.json('state.history')[2].orders.e12, 'third');
+  assert.match(app.el('toast').innerHTML, /Order on · past: 4 1st, 1 2nd, 1 3rd\+/);
   const saved = JSON.parse(app.storage.get('pf-liftlog-v2'));
   assert.equal(saved.history[0].orders.e12, 'first');
 });
@@ -144,7 +146,7 @@ test('after turning it on, the logger compares only sessions in the same positio
   editExercise(app, 'e12', { trackOrder: true });
   app.run(`openEx('e12')`);
   assert.match(app.el('view').innerHTML, /Exercise order/);
-  // default position is SECOND / AFTER, as with the chest presses: newest AFTER session is s2 (75 lb)
+  // untapped default is SECOND, as with the chest presses: the newest SECOND session is s2 (75 lb)
   assert.equal(app.json(`previousBenchmark('e12')`).top, 75);
   app.run(`setOrder('e12', 'first')`);
   assert.equal(app.json(`previousBenchmark('e12')`).top, 80);
@@ -187,7 +189,7 @@ test('finishing a workout stores the position of tracked exercises, even the unt
     orders: { e6: 'first' },
   });
   app.run(`ex('e12').trackOrder = true; finish()`);
-  assert.deepEqual(app.json('state.history')[0].orders, { e6: 'first', e12: 'after' });
+  assert.deepEqual(app.json('state.history')[0].orders, { e6: 'first', e12: 'second' });
 });
 
 test('Today screen and session editor show the position for newly tracked exercises', () => {
@@ -199,12 +201,12 @@ test('Today screen and session editor show the position for newly tracked exerci
         id: 'h',
         date: '2026-12-01',
         sets: { e12: [row(80, 8)] },
-        orders: { e12: 'after' },
+        orders: { e12: 'third' },
       }),
     ],
   });
   app.run(`ex('e12').trackOrder = true; render()`);
   assert.match(app.el('view').innerHTML, /<div class="tiny">FIRST<\/div>/);
   app.run(`openEditSession('h')`);
-  assert.match(app.el('view').innerHTML, /<option value="after" selected>SECOND \/ AFTER/);
+  assert.match(app.el('view').innerHTML, /<option value="third" selected>THIRD \/ AFTER/);
 });

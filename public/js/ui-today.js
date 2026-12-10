@@ -37,10 +37,10 @@ function catPicker() {
 }
 
 function listing() {
-  const matches = state.exercises
-    .filter((e) => !e.archived && groups(e).includes(state.category))
-    .sort(exerciseSort);
-  return `<div class="section">${esc(state.category || 'Choose a body part')} ${state.category ? '<span class="tiny"> · ' + matches.length + ' exercises</span>' : ''}</div>${!state.category ? '<div class="card desc">Choose one of the four body-part groups above to see its compatible exercises.</div>' : matches.map((e) => `<button class="ex" onclick="openEx('${e.id}')"><div class="grow"><div class="exname">${esc(e.name)}</div><div class="exsmall">Last: ${esc(lastInfo(e.id))}</div></div><span class="pill">${plateLoaded(e) ? 'PLATES' : esc(e.weight || '—') + ' lb'}</span><b>›</b></button>`).join('') + `<button class="btn subtle full" style="margin-top:12px" onclick="openAdd()">＋ Add exercise</button>`}`;
+  const matches = sortExercises(
+    state.exercises.filter((e) => !e.archived && groups(e).includes(state.category)),
+  );
+  return `<div class="section">${esc(state.category || 'Choose a body part')} ${state.category ? '<span class="tiny"> · ' + matches.length + ' exercises</span>' : ''}</div>${!state.category ? '<div class="card desc">Choose one of the four body-part groups above to see its compatible exercises.</div>' : matches.map((e) => `<button class="ex" onclick="openEx('${e.id}')"><div class="grow"><div class="exname">${exerciseTitle(e)}</div><div class="exsmall">Last: ${esc(lastInfo(e.id))}</div></div><span class="pill">${plateLoaded(e) ? 'PLATES' : esc(e.weight || '—') + ' lb'}</span><b>›</b></button>`).join('') + `<button class="btn subtle full" style="margin-top:12px" onclick="openAdd()">＋ Add exercise</button>`}`;
 }
 
 function todaysLogged() {
@@ -48,7 +48,7 @@ function todaysLogged() {
     .map(([id, rows]) => ({ id, rows: rows.filter((r) => r.logged) }))
     .filter((x) => x.rows.length);
   if (!entries.length) return '';
-  return `<div class="section">Today's logged exercises <span class="pill">${entries.length}</span></div><div class="card logged-today-list">${entries.map(({ id, rows }) => `<div class="today-entry"><div class="today-entry-copy"><b>${esc(ex(id)?.name || id)}</b><div class="tiny">${rows.length} completed set${rows.length === 1 ? '' : 's'} · ${rows.map((r) => (plateLoaded(ex(id)) ? esc(plateLabel(r) + ' / side · ' + r.reps + ' reps') : esc(fmt(r)) + ' lb')).join(' · ')}</div>${tracksOrder(ex(id) || { name: '' }) ? `<div class="tiny">${sessionOrder(id) === 'first' ? 'FIRST' : 'SECOND / AFTER'}</div>` : ''}</div><button class="btn subtle small" onclick="openEx('${id}')" aria-label="Edit today's ${esc(ex(id)?.name || id)} sets">✎ Edit</button></div>`).join('')}</div><p class="tiny">Tap Edit to adjust weights or reps, check or uncheck sets, or add or remove sets. All edits sync automatically.</p>`;
+  return `<div class="section">Today's logged exercises <span class="pill">${entries.length}</span></div><div class="card logged-today-list">${entries.map(({ id, rows }) => `<div class="today-entry"><div class="today-entry-copy"><b>${exerciseTitle(ex(id), id)}</b><div class="tiny">${rows.length} completed set${rows.length === 1 ? '' : 's'} · ${rows.map((r) => (plateLoaded(ex(id)) ? esc(plateLabel(r) + ' / side · ' + r.reps + ' reps') : esc(fmt(r)) + ' lb')).join(' · ')}</div>${tracksOrder(ex(id) || { name: '' }) ? `<div class="tiny">${orderLabel(sessionOrder(id))}</div>` : ''}</div><button class="btn subtle small" onclick="openEx('${id}')" aria-label="Edit today's ${esc(fullName(ex(id)) || id)} sets">✎ Edit</button></div>`).join('')}</div><p class="tiny">Tap Edit to adjust weights or reps, check or uncheck sets, or add or remove sets. All edits sync automatically.</p>`;
 }
 
 function savedToday() {
@@ -63,7 +63,7 @@ function savedToday() {
         )
           .map(
             ([id, arr]) =>
-              `<div class="today-entry"><div class="today-entry-copy"><b>${esc(ex(id)?.name || id)}</b><div class="tiny">${arr.map((r) => (plateLoaded(ex(id)) ? esc(plateLabel(r) + ' / side · ' + r.reps + ' reps') : esc(fmt(r)) + ' lb')).join(' · ')}</div></div></div>`,
+              `<div class="today-entry"><div class="today-entry-copy"><b>${exerciseTitle(ex(id), id)}</b><div class="tiny">${arr.map((r) => (plateLoaded(ex(id)) ? esc(plateLabel(r) + ' / side · ' + r.reps + ' reps') : esc(fmt(r)) + ' lb')).join(' · ')}</div></div></div>`,
           )
           .join('')}</div>`,
     )

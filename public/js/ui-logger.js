@@ -5,7 +5,7 @@ function historyBlock(id) {
     prev = recent(id, order),
     fallback = ex(id).previous;
   const all = recent(id);
-  return `<div class="section">Previous working sets ${order ? `<span class="tiny">· ${order === 'first' ? 'FIRST' : 'SECOND / AFTER'}</span>` : ''}</div>${
+  return `<div class="section">Previous working sets ${order ? `<span class="tiny">· ${orderLabel(order)}</span>` : ''}</div>${
     prev.length
       ? prev
           .map(
@@ -30,7 +30,12 @@ function historyBlock(id) {
 
 function orderPicker(e) {
   if (!tracksOrder(e)) return '';
-  return `<div class="section">Exercise order</div><div class="grid"><button class="group ${sessionOrder(e.id) === 'first' ? 'active' : ''}" onclick="setOrder('${e.id}','first')"><strong>FIRST</strong><span>Fresh · full strength</span></button><button class="group ${sessionOrder(e.id) === 'after' ? 'active' : ''}" onclick="setOrder('${e.id}','after')"><strong>SECOND / AFTER</strong><span>Second, third, etc.</span></button></div>`;
+  const hints = {
+    first: 'Fresh · full strength',
+    second: 'After one exercise',
+    third: 'Third or later',
+  };
+  return `<div class="section">Exercise order</div><div class="grid three">${ORDERS.map((o) => `<button class="group ${sessionOrder(e.id) === o ? 'active' : ''}" onclick="setOrder('${e.id}','${o}')"><strong>${orderLabel(o)}</strong><span>${hints[o]}</span></button>`).join('')}</div>`;
 }
 
 function setOrder(id, order) {
@@ -52,7 +57,7 @@ function detail() {
     s = sets(e.id),
     dual = repsRL(e),
     inc = interval(e);
-  return `<div class="heading"><button class="back" onclick="go('today')">‹</button><h2>${esc(e.name)}</h2></div><p class="note">${esc(e.notes || '')}</p>${orderPicker(e)}${historyBlock(e.id)}<div class="section">Log working sets <span class="pill">${s.filter((x) => x.logged).length} done</span></div><div class="tiny">${plateLoaded(e) ? 'Choose plates on each side (not total machine weight).' : `Weight changes in ${inc} lb increments.`} Check off each completed set; it saves automatically. ${dual ? 'Right and left reps use separate controls.' : ''}</div><div class="sethead"><span>SET</span><span>${plateLoaded(e) ? 'PLATES PER SIDE' : 'WEIGHT · LB'}</span><span>${dual ? 'REPS R / L' : 'REPS'}</span><span>✓</span></div>${s.map((x, i) => `<div class="setrow ${plateLoaded(e) ? 'plate-row' : ''}"><span class="setnumber">${i + 1}</span>${plateLoaded(e) ? `<button class="plate-picker" onclick="openPlatePicker('${e.id}',${i})" aria-label="Edit plates for set ${i + 1}"><strong>${esc(plateLabel(x))}</strong><small>${x.weight} lb per side · tap to edit</small></button>` : stepper(e.id, i, 'weight', x.weight, inc)}<div>${dual ? `<div style="margin-bottom:4px"><div class="tiny">RIGHT</div>${stepper(e.id, i, 'reps', x.reps, 1)}</div><div class="tiny">LEFT</div>${stepper(e.id, i, 'repsL', x.repsL ?? x.reps, 1)}` : stepper(e.id, i, 'reps', x.reps, 1)}</div><button aria-label="${x.logged ? 'Undo set' : 'Complete set'}" class="logged ${x.logged ? 'yes' : ''}" onclick="toggle('${e.id}',${i})">${x.logged ? '✓' : ' '}</button></div>`).join('')}<div class="actions"><button class="btn subtle" onclick="addSet('${e.id}')">+ Add set</button><button class="btn subtle" onclick="removeSet('${e.id}')">− Remove last</button></div><div class="section">Notes for this session</div><textarea class="field" rows="2" placeholder="Optional cues or performance notes" oninput="note('${e.id}',this.value)">${esc(state.session.notes[e.id] || '')}</textarea><div class="section">Exercise details</div><div class="card"><button class="btn subtle full" onclick="openEditExercise('${e.id}')">✎ Edit / Delete exercise</button><div class="line"></div><div class="tiny">Weight entry</div><b>${plateLoaded(e) ? 'Plates per side' : inc + ' lb increments'}</b><div class="line"></div>${plateLoaded(e) ? '<div class="tiny">Use Edit exercise to change plate-loaded mode.</div>' : `<button class="btn subtle small" onclick="changeIncrement('${e.id}')">Change to ${inc === 5 ? '2.5' : '5'} lb</button>`}</div>`;
+  return `<div class="heading"><button class="back" onclick="go('today')">‹</button><h2>${exerciseTitle(e)}</h2></div><p class="note">${esc(e.notes || '')}</p>${orderPicker(e)}${historyBlock(e.id)}<div class="section">Log working sets <span class="pill">${s.filter((x) => x.logged).length} done</span></div><div class="tiny">${plateLoaded(e) ? 'Choose plates on each side (not total machine weight).' : `Weight changes in ${inc} lb increments.`} Check off each completed set; it saves automatically. ${dual ? 'Right and left reps use separate controls.' : ''}</div><div class="sethead"><span>SET</span><span>${plateLoaded(e) ? 'PLATES PER SIDE' : 'WEIGHT · LB'}</span><span>${dual ? 'REPS R / L' : 'REPS'}</span><span>✓</span></div>${s.map((x, i) => `<div class="setrow ${plateLoaded(e) ? 'plate-row' : ''}"><span class="setnumber">${i + 1}</span>${plateLoaded(e) ? `<button class="plate-picker" onclick="openPlatePicker('${e.id}',${i})" aria-label="Edit plates for set ${i + 1}"><strong>${esc(plateLabel(x))}</strong><small>${x.weight} lb per side · tap to edit</small></button>` : stepper(e.id, i, 'weight', x.weight, inc)}<div>${dual ? `<div style="margin-bottom:4px"><div class="tiny">RIGHT</div>${stepper(e.id, i, 'reps', x.reps, 1)}</div><div class="tiny">LEFT</div>${stepper(e.id, i, 'repsL', x.repsL ?? x.reps, 1)}` : stepper(e.id, i, 'reps', x.reps, 1)}</div><button aria-label="${x.logged ? 'Undo set' : 'Complete set'}" class="logged ${x.logged ? 'yes' : ''}" onclick="toggle('${e.id}',${i})">${x.logged ? '✓' : ' '}</button></div>`).join('')}<div class="actions"><button class="btn subtle" onclick="addSet('${e.id}')">+ Add set</button><button class="btn subtle" onclick="removeSet('${e.id}')">− Remove last</button></div><div class="section">Notes for this session</div><textarea class="field" rows="2" placeholder="Optional cues or performance notes" oninput="note('${e.id}',this.value)">${esc(state.session.notes[e.id] || '')}</textarea><div class="section">Exercise details</div><div class="card"><button class="btn subtle full" onclick="openEditExercise('${e.id}')">✎ Edit / Delete exercise</button><div class="line"></div><div class="tiny">Weight entry</div><b>${plateLoaded(e) ? 'Plates per side' : inc + ' lb increments'}</b><div class="line"></div>${plateLoaded(e) ? '<div class="tiny">Use Edit exercise to change plate-loaded mode.</div>' : `<button class="btn subtle small" onclick="changeIncrement('${e.id}')">Change to ${inc === 5 ? '2.5' : '5'} lb</button>`}</div>`;
 }
 
 let editingPlates = null;
@@ -127,7 +132,7 @@ function toggle(id, i) {
       tracked.weight = weight;
       save();
       render();
-      celebratePR('weight', { weight, previous: benchmark.top }, ex(id).name);
+      celebratePR('weight', { weight, previous: benchmark.top }, fullName(ex(id)));
       return;
     }
     const progress = repProgress(id, benchmark);
@@ -135,7 +140,7 @@ function toggle(id, i) {
       tracked.reps = progress.gained;
       save();
       render();
-      celebratePR('reps', { ...progress, weight: benchmark.top }, ex(id).name);
+      celebratePR('reps', { ...progress, weight: benchmark.top }, fullName(ex(id)));
       return;
     }
     const down = regressionProgress(id, benchmark);
@@ -143,7 +148,7 @@ function toggle(id, i) {
       tracked.warning = down.type;
       save();
       render();
-      showRegression(down, ex(id).name);
+      showRegression(down, fullName(ex(id)));
       return;
     }
   }

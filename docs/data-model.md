@@ -38,7 +38,8 @@ state = {
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `id` | string | `e0`…`e19` for the built-in catalog (`public/js/config.js`), `custom-<uuid>` for added ones. Referenced by sessions and history: never change. |
-| `name` | string | Display name, max 85 chars. |
+| `name` | string | Display name, max 85 chars, without the machine (since V14). |
+| `machine` | string (optional) | Equipment line, e.g. `Hammer Strength`, `Matrix Ultra`; `''` = none. Shown as a chip after the name. Missing → `migrateState()` splits it out of `name` (`splitMachine()`: Hammer Strength, Matrix Ultra/Versa/Magnum/Aura; names starting "Notes" are left alone) and sets it (possibly `''`). Once present it is never re-derived. |
 | `group` | string | Legacy single group (`Chest`, `Back`, `Abs`, ...) or first of `groups`. |
 | `groups` | string[] (optional) | Body-part categories (`CATS`). If missing, `groups()` infers them from `name`/`group`. |
 | `weight` | string | Starting weight when there is no history (e.g. `'110'`, `'5 × 45 plates'`). |
@@ -47,8 +48,8 @@ state = {
 | `increment` | 5 \| 2.5 (optional) | Weight stepper size; anything else means 5. |
 | `plateLoaded` | boolean (optional) | Per-side plate picker. Missing → on only for `e3` (leg press) and `e4` (hack squat). |
 | `repsRL` | boolean (optional) | Separate right/left reps. Missing → on only if the name contains "cable side". |
-| `trackOrder` | boolean (optional) | FIRST vs SECOND / AFTER tracking (`tracksOrder()`). Missing → on only if the name contains "chest press" or "incline press". Switching it ON in Edit exercise backfills `orders` on past sessions (see below). |
-| `sortOrder` | 1–10 \| null (optional) | Rank in lists; unranked sort last. |
+| `trackOrder` | boolean (optional) | FIRST / SECOND / THIRD-or-later tracking (`tracksOrder()`). Missing → on only if the name contains "chest press" or "incline press". Switching it ON in Edit exercise backfills `orders` on past sessions (see below). |
+| `sortOrder` | 1–10 \| null (optional) | Rank in lists (`sortExercises()`): ranked first by rank; blank and tied ranks by most recent saved session with logged sets; never-used last, then by name. |
 | `archived` | true (optional) | Deleted from choices; history still shows it. |
 
 ### Session (in progress)
@@ -58,7 +59,7 @@ session = {
   date: ISOString,                         // when the session object was created
   sets:   { [exerciseId]: [SetRow] },      // created lazily by sets(id) when an exercise is opened
   notes:  { [exerciseId]: string },
-  orders: { [exerciseId]: 'first' | 'after' },   // order-tracked exercises only; missing = 'after'
+  orders: { [exerciseId]: 'first' | 'second' | 'third' },   // order-tracked exercises only; missing = 'second'
   prCelebrated: {                          // optional; stops repeat PR/regression pop-ups
     [`${exerciseId}:${order or 'all'}`]: { weight: number, reps: number, warning: 'weight'|'reps'|null }
   }
@@ -82,10 +83,16 @@ session = {
 ```
 
 `orders` in a saved session: since Phase 2, `finish()` writes the position of every order-tracked
-exercise explicitly, including the untapped default `'after'`. Older sessions may lack it, which means `'after'`.
+exercise explicitly, including the untapped default `'second'`. `'third'` means third or later.
+**V14 migration** (`migrateState()` in store.js; runs on load, after a cloud pull, on import and for a
+fresh catalog; idempotent): before V14 positions were `'first' | 'after'`. Every `'after'` becomes `'third'`
+when that session's note reads as third or later (`orderFromNote`), else `'second'`. Saved sessions of
+order-tracked exercises with no stored order (old meaning: `'after'`) get one the same way. On load the
+converted copy is written to localStorage only (not marked dirty, so a stale device never overwrites the
+cloud); after a pull of unconverted cloud data the converted copy is saved and uploaded.
 **Backfill:** when the user switches order tracking ON for an exercise in Edit exercise, `backfillOrders(id)`
 gives each saved session of it WITHOUT a stored order one from that session's note (`orderFromNote`):
-"1st"/"first" → `'first'`; "2nd", "3rd", "4th", "second", "third", "last" → `'after'`; set numbers ("2nd set")
+"1st"/"first" → `'first'`; "2nd"/"second" → `'second'`; "3rd", "4th", "third", "last"... → `'third'`; set numbers ("2nd set")
 and times ("1 second") are skipped. No note, or no position word → `'first'` (the user's rule). Stored orders
 are never overwritten. The user fixes any misread session in History → Edit.
 
@@ -94,7 +101,7 @@ Edited dates are stored as local noon (`YYYY-MM-DDT12:00:00` → ISO).
 ## Rules that read history
 
 - **Benchmark** = the most recent history entry with logged sets for the exercise (same position,
-  FIRST or SECOND / AFTER, if the exercise is order-tracked, else any). `top` = its heaviest weight.
+  FIRST, SECOND or THIRD / AFTER, if the exercise is order-tracked, else any). `top` = its heaviest weight.
 - **Weight PR**: a checked set heavier than `top` (and than any PR already celebrated this session).
 - **Rep PR**: sum reps over matching set positions where both old and new sets are at `top`;
   positive gain beyond the last celebrated gain. R/L exercises add left reps.

@@ -20,7 +20,14 @@ function cancelAdd() {
 
 function addExerciseForm() {
   const group = state.category || 'Other';
-  return `<div class="heading"><button class="back" onclick="cancelAdd()">‹</button><h2>Add exercise</h2></div><p class="desc">Just name it and choose its workout group. Defaults: 5 lb steps, three working sets, 8 reps. You can change increments later.</p><form class="card addform" onsubmit="createExercise(event)"><div><div class="fieldlabel">Exercise name</div><input class="field" id="newExerciseName" placeholder="e.g. Pec deck · Matrix" maxlength="85" required autocomplete="off" autofocus></div><div><div class="fieldlabel">Available in these groups</div><div class="checks">${CATS.map((c) => `<label class="checkopt"><input type="checkbox" name="newGroup" value="${esc(c)}" ${c === group ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></div><div><div class="fieldlabel">Sort order (optional)</div><select class="select" id="newSortOrder"><option value="" selected>Blank — show after ranked exercises</option>${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select><p class="tiny">1 shows first; 10 shows last among ranked exercises. Applies to every assigned group.</p></div><label class="checkopt"><input type="checkbox" id="newPlateLoaded"> Plate loaded (pick plates per side)</label><label class="checkopt"><input type="checkbox" id="newRepsRL"> Reps R/L (separate right and left rep counts)</label><label class="checkopt"><input type="checkbox" id="newTrackOrder"> Track order (FIRST vs SECOND / AFTER, like the chest presses)</label><button class="btn full" type="submit">Add exercise</button></form>`;
+  return `<div class="heading"><button class="back" onclick="cancelAdd()">‹</button><h2>Add exercise</h2></div><p class="desc">Just name it and choose its workout group. Defaults: 5 lb steps, three working sets, 8 reps. You can change increments later.</p><form class="card addform" onsubmit="createExercise(event)"><div><div class="fieldlabel">Exercise name</div><input class="field" id="newExerciseName" placeholder="e.g. Pec deck" maxlength="85" required autocomplete="off" autofocus></div><div><div class="fieldlabel">Machine (optional)</div><input class="field" id="newMachine" list="machineList" placeholder="e.g. Hammer Strength" maxlength="40" autocomplete="off">${machineOptions()}</div><div><div class="fieldlabel">Available in these groups</div><div class="checks">${CATS.map((c) => `<label class="checkopt"><input type="checkbox" name="newGroup" value="${esc(c)}" ${c === group ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></div><div><div class="fieldlabel">Sort order (optional)</div><select class="select" id="newSortOrder"><option value="" selected>Blank — show after ranked exercises</option>${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select><p class="tiny">1 shows first; 10 shows last among ranked exercises. Blank or equal ranks: most recently used first. Applies to every assigned group.</p></div><label class="checkopt"><input type="checkbox" id="newPlateLoaded"> Plate loaded (pick plates per side)</label><label class="checkopt"><input type="checkbox" id="newRepsRL"> Reps R/L (separate right and left rep counts)</label><label class="checkopt"><input type="checkbox" id="newTrackOrder"> Track order (FIRST, SECOND, THIRD / AFTER, like the chest presses)</label><button class="btn full" type="submit">Add exercise</button></form>`;
+}
+
+// Suggestions for the Machine field: the usual lines plus any machine already used.
+function machineOptions() {
+  const names = new Set(KNOWN_MACHINES);
+  for (const e of state.exercises) if (e.machine) names.add(e.machine);
+  return `<datalist id="machineList">${[...names].map((m) => `<option value="${esc(m)}">`).join('')}</datalist>`;
 }
 
 function readSortOrder(id) {
@@ -54,6 +61,7 @@ function createExercise(event) {
     increment: 5,
     plateLoaded: $('newPlateLoaded').checked,
     repsRL: $('newRepsRL').checked,
+    machine: $('newMachine').value.trim(),
     trackOrder: $('newTrackOrder').checked,
     sortOrder: readSortOrder('newSortOrder'),
   });
@@ -76,7 +84,7 @@ function openEditExercise(id) {
 function editExerciseForm() {
   const e = ex(editingExercise);
   if (!e) return '<div class="card">Exercise not found</div>';
-  return `<div class="heading"><button class="back" onclick="cancelEditExercise()">‹</button><h2>Edit exercise</h2></div><form class="card" onsubmit="updateExercise(event)"><label class="fieldlabel">Exercise name</label><input class="field" id="editExName" maxlength="85" required value="${esc(e.name)}"><div class="fieldlabel" style="margin-top:16px">Available in these groups</div><div class="checks">${CATS.map((c) => `<label class="checkopt"><input type="checkbox" name="editGroup" value="${esc(c)}" ${groups(e).includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div><div class="fieldlabel" style="margin-top:16px">Sort order (optional)</div><select class="select" id="editSortOrder"><option value="" ${sortRank(e) == null ? 'selected' : ''}>Blank — show after ranked exercises</option>${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}" ${sortRank(e) === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select><p class="tiny">Rank applies in every group. Exercises with the same rank can appear in either order.</p><div class="fieldlabel" style="margin-top:16px">Default weight increment</div><select class="select" id="editIncrement"><option value="5" ${interval(e) === 5 ? 'selected' : ''}>5 lb</option><option value="2.5" ${interval(e) === 2.5 ? 'selected' : ''}>2.5 lb</option></select><label class="checkopt" style="margin-top:16px"><input type="checkbox" id="editPlateLoaded" ${plateLoaded(e) ? 'checked' : ''}> Plate loaded — choose plates per side</label><label class="checkopt" style="margin-top:10px"><input type="checkbox" id="editRepsRL" ${repsRL(e) ? 'checked' : ''}> Reps R/L — separate right and left rep counts</label><label class="checkopt" style="margin-top:10px"><input type="checkbox" id="editTrackOrder" ${tracksOrder(e) ? 'checked' : ''}> Track order — FIRST vs SECOND / AFTER</label>${tracksOrder(e) ? '' : '<p class="tiny">Turning this on sorts past sessions by their notes: 1st → FIRST; 2nd, 3rd, last → SECOND / AFTER; no note → FIRST. Fix any one in History → Edit.</p>'}<div class="fieldlabel" style="margin-top:16px">Exercise notes</div><textarea class="field" id="editExNotes" rows="3">${esc(e.notes || '')}</textarea><div class="actions"><button class="btn" type="submit">Save changes</button><button class="btn subtle" type="button" onclick="cancelEditExercise()">Cancel</button></div><button class="btn danger full" type="button" onclick="deleteExercise('${e.id}')">Delete exercise</button><p class="tiny">Deleting hides this exercise from workout groups but preserves its past session records.</p></form>`;
+  return `<div class="heading"><button class="back" onclick="cancelEditExercise()">‹</button><h2>Edit exercise</h2></div><form class="card" onsubmit="updateExercise(event)"><label class="fieldlabel">Exercise name</label><input class="field" id="editExName" maxlength="85" required value="${esc(e.name)}"><label class="fieldlabel" style="margin-top:16px;display:block">Machine (optional)</label><input class="field" id="editMachine" list="machineList" placeholder="e.g. Hammer Strength" maxlength="40" autocomplete="off" value="${esc(e.machine || '')}">${machineOptions()}<div class="fieldlabel" style="margin-top:16px">Available in these groups</div><div class="checks">${CATS.map((c) => `<label class="checkopt"><input type="checkbox" name="editGroup" value="${esc(c)}" ${groups(e).includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div><div class="fieldlabel" style="margin-top:16px">Sort order (optional)</div><select class="select" id="editSortOrder"><option value="" ${sortRank(e) == null ? 'selected' : ''}>Blank — show after ranked exercises</option>${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}" ${sortRank(e) === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select><p class="tiny">Rank applies in every group. Blank or equal ranks: most recently used first; never-used ones last.</p><div class="fieldlabel" style="margin-top:16px">Default weight increment</div><select class="select" id="editIncrement"><option value="5" ${interval(e) === 5 ? 'selected' : ''}>5 lb</option><option value="2.5" ${interval(e) === 2.5 ? 'selected' : ''}>2.5 lb</option></select><label class="checkopt" style="margin-top:16px"><input type="checkbox" id="editPlateLoaded" ${plateLoaded(e) ? 'checked' : ''}> Plate loaded — choose plates per side</label><label class="checkopt" style="margin-top:10px"><input type="checkbox" id="editRepsRL" ${repsRL(e) ? 'checked' : ''}> Reps R/L — separate right and left rep counts</label><label class="checkopt" style="margin-top:10px"><input type="checkbox" id="editTrackOrder" ${tracksOrder(e) ? 'checked' : ''}> Track order — FIRST, SECOND, THIRD / AFTER</label>${tracksOrder(e) ? '' : '<p class="tiny">Turning this on sorts past sessions by their notes: 1st → FIRST; 2nd → SECOND; 3rd, 4th, last → THIRD / AFTER; no note → FIRST. Fix any one in History → Edit.</p>'}<div class="fieldlabel" style="margin-top:16px">Exercise notes</div><textarea class="field" id="editExNotes" rows="3">${esc(e.notes || '')}</textarea><div class="actions"><button class="btn" type="submit">Save changes</button><button class="btn subtle" type="button" onclick="cancelEditExercise()">Cancel</button></div><button class="btn danger full" type="button" onclick="deleteExercise('${e.id}')">Delete exercise</button><p class="tiny">Deleting hides this exercise from workout groups but preserves its past session records.</p></form>`;
 }
 
 function cancelEditExercise() {
@@ -104,13 +112,14 @@ function updateExercise(event) {
   e.plateLoaded = $('editPlateLoaded').checked;
   e.repsRL = $('editRepsRL').checked;
   e.trackOrder = $('editTrackOrder').checked;
+  e.machine = $('editMachine').value.trim();
   e.sortOrder = readSortOrder('editSortOrder');
   e.notes = $('editExNotes').value.trim();
   let message = 'Exercise updated';
   if (e.trackOrder && !wasTrackingOrder) {
     const counts = backfillOrders(e.id);
-    if (counts.first + counts.after)
-      message = `Order tracking on · past: ${counts.first} first, ${counts.after} after`;
+    if (counts.first + counts.second + counts.third)
+      message = `Order on · past: ${counts.first} 1st, ${counts.second} 2nd, ${counts.third} 3rd+`;
   }
   editingExercise = null;
   save();
@@ -122,7 +131,9 @@ function deleteExercise(id) {
   const e = ex(id);
   if (
     !e ||
-    !confirm(`Delete ${e.name} from workout choices?\n\nPast logged sessions will be preserved.`)
+    !confirm(
+      `Delete ${fullName(e)} from workout choices?\n\nPast logged sessions will be preserved.`,
+    )
   )
     return;
   e.archived = true;

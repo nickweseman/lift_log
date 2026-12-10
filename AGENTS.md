@@ -34,6 +34,12 @@ The work goes in phases; do one phase at a time and stop for the user's check.
     `finish()` now saves the position of every tracked exercise explicitly. A dry run on the user's 2026-12-10
     backup classified notes as intended; the chest presses' stored orders are untouched.
     Kept like the chest presses: an untapped session defaults to SECOND / AFTER.
+  - 2026-12-10, V14 (README): three positions `first`/`second`/`third` (THIRD / AFTER; default `second`);
+    `machine` field on exercises with a chip after the name (`exerciseTitle()`, plain text `fullName()`);
+    list sort `sortExercises()` (rank, then most recent use, never-used last). One-time, idempotent
+    `migrateState()` in store.js converts old `'after'` orders (by note) and splits machines out of names;
+    rules in docs/data-model.md. Dry run on the 2026-12-10 backup: 14 → second, 11 → third, 4 unset
+    chest sessions filled; 32 names split, "Notes on Matrix Versa line" untouched.
 
 ## Layout
 - `public/index.html`: page shell and the ordered `<script>` list.
@@ -50,7 +56,7 @@ The work goes in phases; do one phase at a time and stop for the user's check.
 - `tests/`: `node:test` unit tests. `tests/helpers/load-app.mjs` runs the real browser scripts in a
   Node `vm` with a fake DOM/localStorage/fetch/timers. `sync-blobs-integration.test.mjs` runs the sync
   handler against the real `@netlify/blobs` library on its local `BlobsServer` (temp folder, never Netlify).
-- `README.md`: user-facing notes and the version history (V3–V12).
+- `README.md`: user-facing notes and the version history (V3–V14).
 
 ## How the app works
 - UI = HTML strings: each view function returns a template string, `render()` puts it in `#view`,

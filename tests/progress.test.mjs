@@ -25,7 +25,7 @@ test('recent returns up to 3 sessions with logged sets, newest first as stored',
   assert.deepEqual(app.json(`recent('e9').map(h => h.id)`), ['h1', 'h3', 'h4']);
 });
 
-test('recent filters by chest order; missing order counts as "after"', () => {
+test('recent filters by order; a missing order counts as SECOND', () => {
   const app = appWith({
     history: [
       session({
@@ -38,7 +38,7 @@ test('recent filters by chest order; missing order counts as "after"', () => {
     ],
   });
   assert.deepEqual(app.json(`recent('e6','first').map(h => h.id)`), ['first']);
-  assert.deepEqual(app.json(`recent('e6','after').map(h => h.id)`), ['noorder']);
+  assert.deepEqual(app.json(`recent('e6','second').map(h => h.id)`), ['noorder']);
 });
 
 test('fmt and lastInfo', () => {
@@ -71,13 +71,14 @@ test('lastDefaults: heaviest previous weight rounded to the increment, previous 
 
 test('sets() creates at least 3 unlogged rows from defaults without saving', () => {
   const app = appWith();
+  const before = app.storage.get('pf-liftlog-v2');
   const rows = app.json(`sets('e9')`);
   assert.deepEqual(rows, [
     { weight: 110, reps: 8, repsL: null, logged: false },
     { weight: 110, reps: 8, repsL: null, logged: false },
     { weight: 110, reps: 8, repsL: null, logged: false },
   ]);
-  assert.equal(app.storage.get('pf-liftlog-v2'), undefined, 'viewing must not write storage');
+  assert.equal(app.storage.get('pf-liftlog-v2'), before, 'viewing must not write storage');
 });
 
 test('sets() fills left reps for R/L exercises and plates for plate-loaded ones', () => {
@@ -104,12 +105,17 @@ test('previousBenchmark uses the matching chest order, else any order', () => {
         sets: { e6: [row(90, 6), row(90, 5)] },
         orders: { e6: 'first' },
       }),
-      session({ id: 'b', date: '2026-11-01', sets: { e6: [row(85, 8)] }, orders: { e6: 'after' } }),
+      session({
+        id: 'b',
+        date: '2026-11-01',
+        sets: { e6: [row(85, 8)] },
+        orders: { e6: 'second' },
+      }),
     ],
     orders: { e6: 'first' },
   });
   assert.equal(app.json(`previousBenchmark('e6')`).top, 90);
-  app.run(`state.session.orders.e6 = 'after'`);
+  app.run(`state.session.orders.e6 = 'second'`);
   assert.equal(app.json(`previousBenchmark('e6')`).top, 85);
   assert.equal(app.json(`previousBenchmark('e9')`), null);
 });

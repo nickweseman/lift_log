@@ -13,7 +13,7 @@ function historyView() {
               )
                 .map(
                   ([id, arr]) =>
-                    `<div class="line"></div><b style="font-size:13px">${esc(ex(id)?.name || id)}</b><div class="desc">${arr.map((s) => (plateLoaded(ex(id)) ? esc(s.reps + ' × [' + plateLabel(s) + '] / side') : esc(fmt(s)) + ' lb')).join(' · ')}</div>`,
+                    `<div class="line"></div><b style="font-size:13px">${exerciseTitle(ex(id), id)}</b><div class="desc">${arr.map((s) => (plateLoaded(ex(id)) ? esc(s.reps + ' × [' + plateLabel(s) + '] / side') : esc(fmt(s)) + ' lb')).join(' · ')}</div>`,
                 )
                 .join('')}</div>`,
           )
@@ -42,6 +42,7 @@ async function importJSON(file) {
     if (!Array.isArray(d.exercises) || !Array.isArray(d.history) || !d.session) throw Error();
     if (!confirm('Replace this device’s workouts with your backup?')) return;
     state = d;
+    migrateState(state);
     save();
     go('today');
   } catch {

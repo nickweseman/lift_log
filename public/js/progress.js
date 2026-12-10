@@ -7,13 +7,13 @@ function loggedCount() {
 }
 
 function sessionOrder(id) {
-  return state.session.orders?.[id] || 'after';
+  return state.session.orders?.[id] || DEFAULT_ORDER;
 }
 
 function recent(id, order = null) {
   const rows = state.history.filter((h) => h.sets?.[id]?.some((s) => s.logged));
   if (!order) return rows.slice(0, 3);
-  return rows.filter((h) => (h.orders?.[id] || 'after') === order).slice(0, 3);
+  return rows.filter((h) => (h.orders?.[id] || DEFAULT_ORDER) === order).slice(0, 3);
 }
 
 // Run when order tracking is switched ON for an exercise that already has history: every saved
@@ -21,7 +21,7 @@ function recent(id, order = null) {
 // note or no position word counts as FIRST (the user's rule). Stored orders are never changed.
 // Returns how many sessions were set each way.
 function backfillOrders(id) {
-  const counts = { first: 0, after: 0 };
+  const counts = { first: 0, second: 0, third: 0 };
   for (const h of state.history) {
     if (!h.sets?.[id] || h.orders?.[id]) continue;
     const order = orderFromNote(h.notes?.[id]) || 'first';
@@ -30,6 +30,33 @@ function backfillOrders(id) {
     counts[order]++;
   }
   return counts;
+}
+
+// Latest saved-session time (ms) per exercise id that has logged sets. Unfinished sets in today's
+// session do not count, so the list does not reshuffle mid-workout.
+function lastUsedTimes() {
+  const times = {};
+  for (const h of state.history) {
+    const t = new Date(h.date).getTime();
+    if (Number.isNaN(t)) continue;
+    for (const [id, rows] of Object.entries(h.sets || {}))
+      if (rows?.some((r) => r.logged) && !(times[id] >= t)) times[id] = t;
+  }
+  return times;
+}
+
+// Exercise list order: sort rank 1-10 first; blank ranks and equal ranks by most recently used;
+// never-used exercises last, by name. Returns a new array.
+function sortExercises(list) {
+  const used = lastUsedTimes();
+  return list
+    .slice()
+    .sort(
+      (a, b) =>
+        exerciseSort(a, b) ||
+        (used[b.id] ?? -Infinity) - (used[a.id] ?? -Infinity) ||
+        String(a.name).localeCompare(String(b.name)),
+    );
 }
 
 function lastInfo(id) {
