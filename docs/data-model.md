@@ -1,0 +1,85 @@
+# Lift Log data model
+
+The whole app database is **one JSON document** (the `state` object in `public/js/store.js`).
+The same document lives in two places:
+
+| Where | Name | Notes |
+| --- | --- | --- |
+| Browser localStorage | key `pf-liftlog-v2` | Written on every `save()`. Legacy key `pf-liftlog-v1` is read once if v2 is missing. |
+| Netlify Blobs | store `pf-workouts-v2`, key `shared-workout-database` | Written by `POST /api/sync` (whole document, last write wins, max 1,000,000 chars). |
+
+**Never rename these keys.** Every device and the live cloud copy would lose their data.
+Tests in `tests/store.test.mjs` and `tests/sync-function.test.mjs` pin them.
+The JSON backup (Settings → Export JSON) is this same document.
+
+## Shape
+
+```js
+state = {
+  exercises: [Exercise],      // catalog; never shrinks (deletes set archived: true)
+  category: 'Chest & Abs' | 'Back' | 'Shoulders & Legs' | 'Other' | null,  // today's body part
+  session: Session,           // the workout in progress
+  history: [SavedSession],    // finished workouts, NEWEST FIRST
+}
+```
+
+### Exercise
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id` | string | `e0`…`e19` for the built-in catalog (`public/js/config.js`), `custom-<uuid>` for added ones. Referenced by sessions and history: never change. |
+| `name` | string | Display name, max 85 chars. |
+| `group` | string | Legacy single group (`Chest`, `Back`, `Abs`, ...) or first of `groups`. |
+| `groups` | string[] (optional) | Body-part categories (`CATS`). If missing, `groups()` infers them from `name`/`group`. |
+| `weight` | string | Starting weight when there is no history (e.g. `'110'`, `'5 × 45 plates'`). |
+| `notes` | string | Cues shown on the logger. |
+| `previous` | string | Text imported from the user's old notes; shown until real history exists. |
+| `increment` | 5 \| 2.5 (optional) | Weight stepper size; anything else means 5. |
+| `plateLoaded` | boolean (optional) | Per-side plate picker. Missing → on only for `e3` (leg press) and `e4` (hack squat). |
+| `repsRL` | boolean (optional) | Separate right/left reps. Missing → on only if the name contains "cable side". |
+| `sortOrder` | 1–10 \| null (optional) | Rank in lists; unranked sort last. |
+| `archived` | true (optional) | Deleted from choices; history still shows it. |
+
+### Session (in progress)
+
+```js
+session = {
+  date: ISOString,                         // when the session object was created
+  sets:   { [exerciseId]: [SetRow] },      // created lazily by sets(id) when an exercise is opened
+  notes:  { [exerciseId]: string },
+  orders: { [exerciseId]: 'first' | 'after' },   // chest/incline presses only; missing = 'after'
+  prCelebrated: {                          // optional; stops repeat PR/regression pop-ups
+    [`${exerciseId}:${order or 'all'}`]: { weight: number, reps: number, warning: 'weight'|'reps'|null }
+  }
+}
+```
+
+### SetRow
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `weight` | number | lb. For plate-loaded exercises: **per side**, the sum of `plates`, sled not included. |
+| `reps` | number | Reps (the RIGHT side when `repsL` is set). |
+| `repsL` | number \| null | Left reps for R/L exercises, else `null`. |
+| `plates` | number[] (optional) | Plate-loaded only: plates on one side, heaviest first, from `PLATES` (45, 35, 25, 10, 5, 2.5). |
+| `logged` | boolean | Checked off. Only logged rows are saved to history. |
+
+### SavedSession (history entry)
+
+```js
+{ id: uuid, date: ISOString, category, sets: { [exerciseId]: [SetRow /* all logged */] }, orders, notes }
+```
+
+Edited dates are stored as local noon (`YYYY-MM-DDT12:00:00` → ISO).
+
+## Rules that read history
+
+- **Benchmark** = the most recent history entry with logged sets for the exercise (same chest
+  order if it is a chest/incline press, else any). `top` = its heaviest weight.
+- **Weight PR**: a checked set heavier than `top` (and than any PR already celebrated this session).
+- **Rep PR**: sum reps over matching set positions where both old and new sets are at `top`;
+  positive gain beyond the last celebrated gain. R/L exercises add left reps.
+- **Regression alert**: once all comparable positions are checked, if their heaviest weight is
+  below `top`, or the rep sum above is negative. Shown at most once per exercise/order per session.
+
+Editing or deleting history changes these benchmarks: they are always read live.

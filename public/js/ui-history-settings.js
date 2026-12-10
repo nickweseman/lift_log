@@ -1,0 +1,58 @@
+// History list, Settings (sync status, JSON export/import, local reset).
+
+function historyView() {
+  const h = state.history;
+  return `<div class="section">Your saved sessions</div>${
+    !h.length
+      ? '<div class="card desc">No saved sessions yet. Your original exercise notes are shown within each exercise.</div>'
+      : h
+          .map(
+            (x) =>
+              `<div class="card"><div class="row"><div class="grow"><b>${date(x.date)}</b><div class="tiny">${esc(x.category || 'Workout')}</div></div><span class="pill">${Object.values(x.sets).flat().length} sets</span><button class="btn subtle small" onclick="openEditSession('${x.id}')">Edit</button><button class="btn danger small" onclick="deleteSession('${x.id}')">Delete</button></div>${Object.entries(
+                x.sets,
+              )
+                .map(
+                  ([id, arr]) =>
+                    `<div class="line"></div><b style="font-size:13px">${esc(ex(id)?.name || id)}</b><div class="desc">${arr.map((s) => (plateLoaded(ex(id)) ? esc(s.reps + ' × [' + plateLabel(s) + '] / side') : esc(fmt(s)) + ' lb')).join(' · ')}</div>`,
+                )
+                .join('')}</div>`,
+          )
+          .join('')
+  }`;
+}
+
+function settings() {
+  return `<div class="section">Netlify automatic sync</div><div class="card"><b id="cloudStatus">${esc(cloudStatus)}</b><p class="desc">The app automatically saves each change to Netlify Blobs, including every set marked DONE. Pull down from the top of the app to force a sync, or tap below.</p><button class="btn full" onclick="manualSync()">↻ Sync now</button><p class="tiny">No account or password. Anyone who knows your website address can potentially read or change these records. All browsers visiting this website share one workout database; do not post the URL publicly.</p></div><div class="section">Backup and restore</div><div class="card"><div class="actions"><button class="btn subtle" onclick="exportJSON()">Export JSON</button><button class="btn subtle" onclick="$('import').click()">Import JSON</button></div><input id="import" class="hide" type="file" accept=".json,application/json" onchange="importJSON(this.files[0])"><div class="line"></div><button class="btn danger full" onclick="reset()">Reset local data</button></div>`;
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }),
+    u = URL.createObjectURL(blob),
+    a = document.createElement('a');
+  a.href = u;
+  a.download = 'lift-log-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(u), 2000);
+}
+
+async function importJSON(file) {
+  if (!file) return;
+  try {
+    const d = JSON.parse(await file.text());
+    if (!Array.isArray(d.exercises) || !Array.isArray(d.history) || !d.session) throw Error();
+    if (!confirm('Replace this device’s workouts with your backup?')) return;
+    state = d;
+    save();
+    go('today');
+  } catch {
+    toast('Invalid backup');
+  }
+}
+
+function reset() {
+  if (!confirm('Clear LOCAL workout data? Cloud data stays unless you sync the reset.')) return;
+  state = fresh();
+  localStorage.setItem(KEY, JSON.stringify(state));
+  dirty = false;
+  go('today');
+}

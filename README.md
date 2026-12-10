@@ -2,6 +2,22 @@
 
 Deploy by importing this repository into Netlify via GitHub (not basic Netlify Drop). Dependencies are in package.json; Netlify Functions and Blobs provide cloud storage.
 
+## Project layout and development
+
+- `public/`: the website Netlify serves (no build step): `index.html`, `css/app.css`, `js/*.js`, `sw.js`, manifest and icons.
+- `netlify/functions/sync.mjs`: the `/api/sync` cloud function (logic in `netlify/lib/sync-handler.mjs`).
+- `tests/`: unit tests. `docs/data-model.md`: the saved data format.
+- `AGENTS.md`: guide for AI coding agents (`CLAUDE.md` points to it).
+
+```
+npm install
+npm test              # unit tests (Node's built-in test runner)
+npm run format        # Prettier
+python -m http.server 8000 --directory public   # local preview (cloud sync shows offline)
+```
+
+Netlify settings come from `netlify.toml`: publish directory `public`, functions `netlify/functions`, no build command.
+
 The app requires no password. All users of this same deployment share **one public, writable data store**. Anyone who knows the website address can potentially see or edit your workout data. Do not put sensitive information in workout notes.
 
 A completed set is saved immediately in the browser and synced to Netlify in the background. Pull down from the top to fetch cloud state. On reconnect / returning to the tab, sync resumes. Simultaneous edits on different devices can overwrite one another (last-write-wins). Export backups regularly.

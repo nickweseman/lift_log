@@ -1,5 +1,6 @@
 [build]
-  publish = "."
+  # No build step: public/ is served as-is. Tests, docs and node_modules stay unpublished.
+  publish = "public"
   functions = "netlify/functions"
 [functions]
   node_bundler = "esbuild"

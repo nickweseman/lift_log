@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#11141a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icon.png" />
+    <title>Lift Log</title>
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="top">
+        <div class="eyebrow">PLANET FITNESS · LIFT LOG</div>
+        <h1 id="title">Today’s workout</h1>
+      </header>
+      <div id="view"></div>
+    </main>
+    <nav id="nav" class="bottom"></nav>
+    <div id="toast"></div>
+    <div id="celebration" aria-live="polite"></div>
+    <div id="plateModal"></div>
+
+    <!--
+      Plain (non-module) scripts sharing one global scope; inline onclick="..." handlers
+      call their functions. ORDER MATTERS: each file may use only what earlier files define
+      while it loads. main.js must stay last. Keep this list in sync with sw.js PRECACHE.
+    -->
+    <script src="js/config.js"></script>
+    <script src="js/exercise-rules.js"></script>
+    <script src="js/plates.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/progress.js"></script>
+    <script src="js/ui-today.js"></script>
+    <script src="js/ui-exercise-form.js"></script>
+    <script src="js/ui-session-editor.js"></script>
+    <script src="js/ui-celebration.js"></script>
+    <script src="js/ui-logger.js"></script>
+    <script src="js/ui-history-settings.js"></script>
+    <script src="js/main.js"></script>
+  </body>
+</html>

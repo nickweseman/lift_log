@@ -1,0 +1,138 @@
+// Reading history: previous sessions, default sets, PR and regression math, and the current session's set rows.
+
+function loggedCount() {
+  return Object.values(state.session.sets)
+    .flat()
+    .filter((s) => s.logged).length;
+}
+
+function sessionOrder(id) {
+  return state.session.orders?.[id] || 'after';
+}
+
+function recent(id, order = null) {
+  const rows = state.history.filter((h) => h.sets?.[id]?.some((s) => s.logged));
+  if (!order) return rows.slice(0, 3);
+  return rows.filter((h) => (h.orders?.[id] || 'after') === order).slice(0, 3);
+}
+
+function lastInfo(id) {
+  const h = recent(id)[0];
+  if (h)
+    return h.sets[id]
+      .filter((s) => s.logged)
+      .map((s) => fmt(s))
+      .join(' · ');
+  return ex(id)?.previous || 'No previous sets yet';
+}
+
+function fmt(s) {
+  return s.repsL != null ? `${s.reps}/${s.repsL} × ${s.weight}` : `${s.reps} × ${s.weight}`;
+}
+
+function lastDefaults(id) {
+  const rows = recent(id, isChestOrder(ex(id)) ? sessionOrder(id) : null),
+    fallback = recent(id),
+    h = rows[0] || fallback[0],
+    prev = h?.sets[id]?.filter((s) => s.logged) || [];
+  const e = ex(id);
+  let number = e.id === 'e3' ? 225 : parseFloat(e.weight) || 0;
+  if (prev.length) number = Math.max(...prev.map((x) => Number(x.weight) || 0));
+  const inc = interval(e);
+  if (!plateLoaded(e)) number = Math.round(number / inc) * inc;
+  return {
+    weight: number,
+    reps: prev.map((x) => Number(x.reps) || 8),
+    repsL: prev.map((x) => (x.repsL == null ? null : Number(x.repsL))),
+  };
+}
+
+function previousBenchmark(id) {
+  const order = isChestOrder(ex(id)) ? sessionOrder(id) : null;
+  const h = recent(id, order)[0] || recent(id)[0];
+  const rows = h?.sets?.[id]?.filter((x) => x.logged) || [];
+  if (!rows.length) return null;
+  return { rows, top: Math.max(...rows.map((x) => Number(x.weight) || 0)) };
+}
+
+function repProgress(id, benchmark) {
+  const current = sets(id),
+    prev = benchmark.rows,
+    limit = Math.min(current.length, prev.length);
+  let gained = 0,
+    compared = 0,
+    previousReps = 0,
+    currentReps = 0;
+  for (let i = 0; i < limit; i++) {
+    const now = current[i],
+      old = prev[i];
+    // No credit for extra sets or lowered-weight sets; pair only matching positions.
+    if (!now.logged || Number(now.weight) !== benchmark.top || Number(old.weight) !== benchmark.top)
+      continue;
+    compared++;
+    const actual = Number(now.reps) || 0,
+      prior = Number(old.reps) || 0;
+    currentReps += actual;
+    previousReps += prior;
+    // On an exercise with separate left/right counts, require the weaker side to improve.
+    if (now.repsL != null && old.repsL != null) {
+      currentReps += Number(now.repsL) || 0;
+      previousReps += Number(old.repsL) || 0;
+    }
+  }
+  gained = currentReps - previousReps;
+  return { gained, compared, currentReps, previousReps };
+}
+
+// Assess regressions only once each of the baseline's comparable sets is complete.
+// More sets this session don't count. Lower weight is a warning only if the entire
+// comparison range stays below the previous session's highest weight.
+function regressionProgress(id, benchmark) {
+  const now = sets(id),
+    old = benchmark.rows,
+    limit = Math.min(now.length, old.length);
+  if (!limit || now.slice(0, limit).some((row) => !row.logged)) return null;
+  const peak = Math.max(...now.slice(0, limit).map((row) => Number(row.weight) || 0));
+  if (peak < benchmark.top)
+    return { type: 'weight', oldWeight: benchmark.top, newWeight: peak, compared: limit };
+  // Compare only matching positions where both sets use the baseline's top weight.
+  // A lower-weight set earns no rep credit, and cannot cause a rep regression by itself.
+  const rep = repProgress(id, benchmark);
+  if (rep.compared > 0 && rep.gained < 0) return { type: 'reps', ...rep, weight: benchmark.top };
+  return null;
+}
+
+function sets(id) {
+  const e = ex(id),
+    inc = interval(e);
+  if (state.session.sets[id]) {
+    for (const row of state.session.sets[id]) {
+      if (typeof row.weight !== 'number')
+        row.weight = Math.round((parseFloat(row.weight) || 0) / inc) * inc;
+      if (typeof row.reps !== 'number') row.reps = parseInt(row.reps, 10) || 8;
+      if (repsRL(e)) {
+        if (row.repsL == null) row.repsL = row.reps;
+      } else if (row.repsL != null) {
+        row.repsL = null;
+      }
+    }
+  }
+  if (!state.session.sets[id]) {
+    const d = lastDefaults(id),
+      dual = repsRL(e);
+    state.session.sets[id] = Array.from({ length: Math.max(d.reps.length, 3) }, (_, i) => ({
+      weight: d.weight,
+      reps: d.reps[i] ?? d.reps.at(-1) ?? 8,
+      repsL: dual ? (d.repsL[i] ?? d.repsL.at(-1) ?? d.reps[i] ?? 8) : null,
+      logged: false,
+    }));
+    if (plateLoaded(e)) {
+      for (const row of state.session.sets[id]) {
+        row.plates ||= fromWeight(row.weight);
+        row.weight = plateTotal(row.plates);
+      }
+    }
+    save();
+  }
+  return state.session.sets[id];
+}

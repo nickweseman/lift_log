@@ -1,0 +1,99 @@
+// Today screen: body-part picker, exercise list, today's logged sets, training rules, finishing a workout.
+
+function groupCount(c) {
+  return state.exercises.filter((e) => !e.archived && groups(e).includes(c)).length;
+}
+
+function setCat(c) {
+  state.category = c;
+  save();
+  render();
+}
+
+function go(p) {
+  page = p;
+  selected = null;
+  adding = false;
+  editingExercise = null;
+  editingSession = null;
+  render();
+  window.scrollTo(0, 0);
+}
+
+function openEx(id) {
+  adding = false;
+  editingExercise = null;
+  selected = id;
+  render();
+  window.scrollTo(0, 0);
+}
+
+function rules() {
+  return `<div class="section">Training rules</div><div class="card"><div class="rules"><div class="tag">Warm-up</div><b>First main exercise:</b><br>10 reps @ 25% → <b>30 sec rest</b><br>5 reps @ 50% → <b>30–60 sec rest</b><br>3 reps @ 75% → <b>60–90 sec rest</b><br>Then begin working sets.<br><br><b>Related exercises:</b><br>5 reps @ 50% → <b>30–60 sec rest</b><br>Then begin working sets.<div class="line"></div><div class="tag">Working sets</div>Do <b>3–4 hard sets</b> with the same weight, staying within <b>5–10 reps</b>. Stop when your last set reaches 5 reps, or when the 6th rep is such a grind that you’re pretty sure another set would fall below 5 reps.</div></div>`;
+}
+
+function catPicker() {
+  return `<div class="section">Which body part are we working out today?</div><div class="grid">${CATS.map((c) => `<button class="group ${state.category === c ? 'active' : ''}" onclick="setCat('${c}')"><strong>${c}</strong><span>${groupCount(c)} exercises</span></button>`).join('')}</div>`;
+}
+
+function listing() {
+  const matches = state.exercises
+    .filter((e) => !e.archived && groups(e).includes(state.category))
+    .sort(exerciseSort);
+  return `<div class="section">${esc(state.category || 'Choose a body part')} ${state.category ? '<span class="tiny"> · ' + matches.length + ' exercises</span>' : ''}</div>${!state.category ? '<div class="card desc">Choose one of the four body-part groups above to see its compatible exercises.</div>' : matches.map((e) => `<button class="ex" onclick="openEx('${e.id}')"><div class="grow"><div class="exname">${esc(e.name)}</div><div class="exsmall">Last: ${esc(lastInfo(e.id))}</div></div><span class="pill">${plateLoaded(e) ? 'PLATES' : esc(e.weight || '—') + ' lb'}</span><b>›</b></button>`).join('') + `<button class="btn subtle full" style="margin-top:12px" onclick="openAdd()">＋ Add exercise</button>`}`;
+}
+
+function todaysLogged() {
+  const entries = Object.entries(state.session.sets || {})
+    .map(([id, rows]) => ({ id, rows: rows.filter((r) => r.logged) }))
+    .filter((x) => x.rows.length);
+  if (!entries.length) return '';
+  return `<div class="section">Today's logged exercises <span class="pill">${entries.length}</span></div><div class="card logged-today-list">${entries.map(({ id, rows }) => `<div class="today-entry"><div class="today-entry-copy"><b>${esc(ex(id)?.name || id)}</b><div class="tiny">${rows.length} completed set${rows.length === 1 ? '' : 's'} · ${rows.map((r) => esc(fmt(r)) + ' lb').join(' · ')}</div>${isChestOrder(ex(id) || { name: '' }) ? `<div class="tiny">${sessionOrder(id) === 'first' ? 'FIRST' : 'SECOND / AFTER'}</div>` : ''}</div><button class="btn subtle small" onclick="openEx('${id}')" aria-label="Edit today's ${esc(ex(id)?.name || id)} sets">✎ Edit</button></div>`).join('')}</div><p class="tiny">Tap Edit to adjust weights or reps, check or uncheck sets, or add or remove sets. All edits sync automatically.</p>`;
+}
+
+function savedToday() {
+  const today = new Date().toDateString();
+  const matches = state.history.filter((h) => new Date(h.date).toDateString() === today);
+  if (!matches.length) return '';
+  return `<div class="section">Saved earlier today <span class="pill">${matches.length}</span></div>${matches
+    .map(
+      (h) =>
+        `<div class="card saved-today"><div class="row"><div class="grow"><b>${esc(h.category || 'Workout')}</b><div class="tiny">${Object.values(h.sets || {}).flat().length} saved sets</div></div><button class="btn subtle small" onclick="openEditSession('${h.id}')">✎ Edit session</button></div>${Object.entries(
+          h.sets || {},
+        )
+          .map(
+            ([id, arr]) =>
+              `<div class="today-entry"><div class="today-entry-copy"><b>${esc(ex(id)?.name || id)}</b><div class="tiny">${arr.map((r) => (plateLoaded(ex(id)) ? esc(plateLabel(r) + ' / side · ' + r.reps + ' reps') : esc(fmt(r)) + ' lb')).join(' · ')}</div></div></div>`,
+          )
+          .join('')}</div>`,
+    )
+    .join('')}`;
+}
+
+function home() {
+  return `<div class="hero"><h2>${loggedCount() ? `${loggedCount()} working sets logged` : 'Train smarter. Log faster.'}</h2><p class="desc">Tap a body part, choose an exercise, then log your sets. Your last sessions stay front and center.</p></div>${todaysLogged()}${savedToday()}${catPicker()}${listing()}${rules()}<button class="btn full" onclick="finish()" style="margin:18px 0">Save & finish this session</button>`;
+}
+
+function finish() {
+  if (!loggedCount()) {
+    toast('Log at least one working set first');
+    return;
+  }
+  const recorded = {};
+  for (const [id, s] of Object.entries(state.session.sets)) {
+    if (s.some((x) => x.logged)) recorded[id] = structuredClone(s.filter((x) => x.logged));
+  }
+  state.history.unshift({
+    id: crypto.randomUUID(),
+    date: new Date().toISOString(),
+    category: state.category,
+    sets: recorded,
+    orders: structuredClone(state.session.orders || {}),
+    notes: structuredClone(state.session.notes),
+  });
+  state.session = fresh().session;
+  state.category = null;
+  save();
+  go('history');
+  toast('Workout saved');
+}

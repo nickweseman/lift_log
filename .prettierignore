@@ -1,0 +1,7 @@
+node_modules/
+.netlify/
+.venv/
+.idea/
+package-lock.json
+*.md
+lift-log-*.json

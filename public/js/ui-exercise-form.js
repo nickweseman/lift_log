@@ -1,0 +1,128 @@
+// Add, edit and delete (archive) an exercise.
+
+let adding = false,
+  editingExercise = null,
+  editingSession = null;
+
+function openAdd() {
+  adding = true;
+  editingExercise = null;
+  selected = null;
+  render();
+  window.scrollTo(0, 0);
+}
+
+function cancelAdd() {
+  adding = false;
+  editingExercise = null;
+  render();
+}
+
+function addExerciseForm() {
+  const group = state.category || 'Other';
+  return `<div class="heading"><button class="back" onclick="cancelAdd()">‹</button><h2>Add exercise</h2></div><p class="desc">Just name it and choose its workout group. Defaults: 5 lb steps, three working sets, 8 reps. You can change increments later.</p><form class="card addform" onsubmit="createExercise(event)"><div><div class="fieldlabel">Exercise name</div><input class="field" id="newExerciseName" placeholder="e.g. Pec deck · Matrix" maxlength="85" required autocomplete="off" autofocus></div><div><div class="fieldlabel">Available in these groups</div><div class="checks">${CATS.map((c) => `<label class="checkopt"><input type="checkbox" name="newGroup" value="${esc(c)}" ${c === group ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></div><div><div class="fieldlabel">Sort order (optional)</div><select class="select" id="newSortOrder"><option value="" selected>Blank — show after ranked exercises</option>${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select><p class="tiny">1 shows first; 10 shows last among ranked exercises. Applies to every assigned group.</p></div><label class="checkopt"><input type="checkbox" id="newPlateLoaded"> Plate loaded (pick plates per side)</label><label class="checkopt"><input type="checkbox" id="newRepsRL"> Reps R/L (separate right and left rep counts)</label><button class="btn full" type="submit">Add exercise</button></form>`;
+}
+
+function readSortOrder(id) {
+  const value = $(id).value;
+  return value === '' ? null : Number(value);
+}
+
+function createExercise(event) {
+  event.preventDefault();
+  const name = $('newExerciseName').value.trim(),
+    groupsSelected = [...document.querySelectorAll('input[name="newGroup"]:checked')].map(
+      (el) => el.value,
+    );
+  if (!name) {
+    toast('Enter an exercise name');
+    return;
+  }
+  if (!groupsSelected.length) {
+    toast('Choose at least one group');
+    return;
+  }
+  const id = 'custom-' + crypto.randomUUID();
+  state.exercises.push({
+    id,
+    name,
+    groups: groupsSelected,
+    group: groupsSelected[0],
+    weight: '0',
+    notes: '',
+    previous: '',
+    increment: 5,
+    plateLoaded: $('newPlateLoaded').checked,
+    repsRL: $('newRepsRL').checked,
+    sortOrder: readSortOrder('newSortOrder'),
+  });
+  save();
+  adding = false;
+  selected = id;
+  render();
+  window.scrollTo(0, 0);
+  toast('Exercise added');
+}
+
+function openEditExercise(id) {
+  editingExercise = id;
+  adding = false;
+  selected = null;
+  render();
+  window.scrollTo(0, 0);
+}
+
+function editExerciseForm() {
+  const e = ex(editingExercise);
+  if (!e) return '<div class="card">Exercise not found</div>';
+  return `<div class="heading"><button class="back" onclick="cancelEditExercise()">‹</button><h2>Edit exercise</h2></div><form class="card" onsubmit="updateExercise(event)"><label class="fieldlabel">Exercise name</label><input class="field" id="editExName" maxlength="85" required value="${esc(e.name)}"><div class="fieldlabel" style="margin-top:16px">Available in these groups</div><div class="checks">${CATS.map((c) => `<label class="checkopt"><input type="checkbox" name="editGroup" value="${esc(c)}" ${groups(e).includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div><div class="fieldlabel" style="margin-top:16px">Sort order (optional)</div><select class="select" id="editSortOrder"><option value="" ${sortRank(e) == null ? 'selected' : ''}>Blank — show after ranked exercises</option>${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}" ${sortRank(e) === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select><p class="tiny">Rank applies in every group. Exercises with the same rank can appear in either order.</p><div class="fieldlabel" style="margin-top:16px">Default weight increment</div><select class="select" id="editIncrement"><option value="5" ${interval(e) === 5 ? 'selected' : ''}>5 lb</option><option value="2.5" ${interval(e) === 2.5 ? 'selected' : ''}>2.5 lb</option></select><label class="checkopt" style="margin-top:16px"><input type="checkbox" id="editPlateLoaded" ${plateLoaded(e) ? 'checked' : ''}> Plate loaded — choose plates per side</label><label class="checkopt" style="margin-top:10px"><input type="checkbox" id="editRepsRL" ${repsRL(e) ? 'checked' : ''}> Reps R/L — separate right and left rep counts</label><div class="fieldlabel" style="margin-top:16px">Exercise notes</div><textarea class="field" id="editExNotes" rows="3">${esc(e.notes || '')}</textarea><div class="actions"><button class="btn" type="submit">Save changes</button><button class="btn subtle" type="button" onclick="cancelEditExercise()">Cancel</button></div><button class="btn danger full" type="button" onclick="deleteExercise('${e.id}')">Delete exercise</button><p class="tiny">Deleting hides this exercise from workout groups but preserves its past session records.</p></form>`;
+}
+
+function cancelEditExercise() {
+  editingExercise = null;
+  render();
+}
+
+function updateExercise(event) {
+  event.preventDefault();
+  const e = ex(editingExercise);
+  if (!e) return;
+  const name = $('editExName').value.trim();
+  const list = [...document.querySelectorAll('input[name="editGroup"]:checked')].map(
+    (x) => x.value,
+  );
+  if (!name || !list.length) {
+    toast('Enter a name and select a group');
+    return;
+  }
+  e.name = name;
+  e.groups = list;
+  e.group = list[0];
+  e.increment = Number($('editIncrement').value);
+  e.plateLoaded = $('editPlateLoaded').checked;
+  e.repsRL = $('editRepsRL').checked;
+  e.sortOrder = readSortOrder('editSortOrder');
+  e.notes = $('editExNotes').value.trim();
+  editingExercise = null;
+  save();
+  render();
+  toast('Exercise updated');
+}
+
+function deleteExercise(id) {
+  const e = ex(id);
+  if (
+    !e ||
+    !confirm(`Delete ${e.name} from workout choices?\n\nPast logged sessions will be preserved.`)
+  )
+    return;
+  e.archived = true;
+  delete state.session.sets[id];
+  delete state.session.notes[id];
+  delete state.session.orders[id];
+  editingExercise = null;
+  selected = null;
+  save();
+  render();
+  toast('Exercise deleted · history preserved');
+}
