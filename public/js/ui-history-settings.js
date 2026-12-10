@@ -21,8 +21,15 @@ function historyView() {
   }`;
 }
 
+// How much of the cloud limit this data uses; flagged from 80%.
+function sizeLine() {
+  const kb = Math.round(dataSize() / 1000),
+    pct = Math.round((dataSize() / CLOUD_LIMIT) * 100);
+  return `<p class="tiny ${pct >= 80 ? 'sizewarn' : ''}">Data size: ${kb.toLocaleString()} KB of ${(CLOUD_LIMIT / 1000).toLocaleString()} KB cloud limit (${pct}%)${pct >= 80 ? '. Getting close: ask for old history to be archived.' : ''}</p>`;
+}
+
 function settings() {
-  return `<div class="section">Netlify automatic sync</div><div class="card"><b id="cloudStatus">${esc(cloudStatus)}</b><p class="desc">The app automatically saves each change to Netlify Blobs, including every set marked DONE. Pull down from the top of the app to force a sync, or tap below.</p><button class="btn full" onclick="manualSync()">↻ Sync now</button><p class="tiny">No account or password. Anyone who knows your website address can potentially read or change these records. All browsers visiting this website share one workout database; do not post the URL publicly.</p></div><div class="section">Backup and restore</div><div class="card"><div class="actions"><button class="btn subtle" onclick="exportJSON()">Export JSON</button><button class="btn subtle" onclick="$('import').click()">Import JSON</button></div><input id="import" class="hide" type="file" accept=".json,application/json" onchange="importJSON(this.files[0])"><div class="line"></div><button class="btn danger full" onclick="reset()">Reset local data</button></div>`;
+  return `<div class="section">Netlify automatic sync</div><div class="card"><b id="cloudStatus">${esc(cloudStatus)}</b>${sizeLine()}<p class="desc">The app automatically saves each change to Netlify Blobs, including every set marked DONE. Pull down from the top of the app to force a sync, or tap below.</p><button class="btn full" onclick="manualSync()">↻ Sync now</button><p class="tiny">No account or password. Anyone who knows your website address can potentially read or change these records. All browsers visiting this website share one workout database; do not post the URL publicly.</p></div><div class="section">Backup and restore</div><div class="card"><div class="actions"><button class="btn subtle" onclick="exportJSON()">Export JSON</button><button class="btn subtle" onclick="$('import').click()">Import JSON</button></div><input id="import" class="hide" type="file" accept=".json,application/json" onchange="importJSON(this.files[0])"><div class="line"></div><button class="btn danger full" onclick="reset()">Reset local data</button></div>`;
 }
 
 function exportJSON() {

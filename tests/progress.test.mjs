@@ -167,6 +167,7 @@ test('regressionProgress flags lower top weight, then fewer reps at the old top 
     oldWeight: 100,
     newWeight: 95,
     compared: 2,
+    assisted: false,
   });
 
   const repsDown = appWith({

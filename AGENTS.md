@@ -42,6 +42,8 @@ The work goes in phases; do one phase at a time and stop for the user's check.
     chest sessions filled; 32 names split, "Notes on Matrix Versa line" untouched.
   - 2026-12-10: list badge shows the weight PR (`bestWeight()`/`bestLabel()`) instead of the stored starting
     `weight`; the logger shows `PREVIOUS_SESSIONS` = 5 previous sessions (was 3). Deployed 2026-12-10.
+  - 2026-12-10 (not deployed): go-up cue (`goUpCue()`), progress chart (new `public/js/ui-chart.js`, cache
+    `pf-lift-log-v13-static`), `assisted` flag, clear "NOT SYNCED" on refused cloud saves + data size in Settings.
   - 2026-12-10, FIRST rotation (not deployed): optional `firstRotation` flag (default by name: chest/incline/
     decline presses); `nextFirst(category)` badges the member done FIRST least recently ("NEXT FIRST").
 
@@ -138,5 +140,5 @@ The user considered and REJECTED these (2026-12-10). Don't propose them or build
 - A passphrase or any auth. The site stays open to anyone with the URL, as the README says.
 
 ## Open items
-- History only grows. At about 100 KB/month the 5 MB ceiling is roughly four years away; the app shows no size warning.
-  A save over the limit gets 413, and the client just shows "Offline · retrying" forever.
+- History only grows. At about 100 KB/month the 5 MB ceiling is roughly four years away. Settings shows the size
+  (flagged from 80%) and a 413 now shows "NOT SYNCED · cloud full"; archiving old history is not built.

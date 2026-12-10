@@ -696,3 +696,93 @@ body.modal-open {
   white-space: nowrap;
   vertical-align: 2px;
 }
+
+/* "Time to go up" cue on the logger. */
+.goup {
+  margin: 12px 0 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--lime);
+  background: #26301f;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.goup b:first-child {
+  color: var(--lime);
+}
+
+/* Progress chart (ui-chart.js). Text uses text colors; only the marks carry series color. */
+.chartcard {
+  padding: 12px 10px 8px;
+}
+.chartwrap {
+  position: relative;
+}
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+.chart text {
+  fill: var(--muted);
+  font-size: 10px;
+}
+.chart .grid {
+  stroke: #303441;
+  stroke-width: 1;
+}
+.chart path {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.chart circle {
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+.chart .cursor {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+.chartlegend {
+  display: flex;
+  gap: 14px;
+  margin: 0 0 6px 4px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+}
+.chartlegend i {
+  display: inline-block;
+  width: 14px;
+  height: 2px;
+  margin-right: 5px;
+  vertical-align: 3px;
+  border-radius: 1px;
+}
+.charttip {
+  position: absolute;
+  top: -4px;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Cloud refused saves (e.g. over 5 MB): warning on Today and in Settings. */
+.syncwarn {
+  border-color: #e0a33a;
+  background: #2f2717;
+}
+.syncwarn b,
+.sizewarn {
+  color: #f2c063;
+}

@@ -70,8 +70,14 @@ function savedToday() {
     .join('')}`;
 }
 
+// Shown on Today while the cloud refuses saves, so it is never mistaken for a short offline spell.
+function syncWarning() {
+  if (!refused) return '';
+  return `<div class="card syncwarn"><b>Not syncing to the cloud</b><p class="desc">${refused === 413 ? 'Your data is over the 5 MB cloud limit.' : `The cloud refused the save (error ${refused}).`} Everything is still saved on this phone. Export JSON from Settings as a backup.</p></div>`;
+}
+
 function home() {
-  return `<div class="hero"><h2>${loggedCount() ? `${loggedCount()} working sets logged` : 'Train smarter. Log faster.'}</h2><p class="desc">Tap a body part, choose an exercise, then log your sets. Your last sessions stay front and center.</p></div>${todaysLogged()}${savedToday()}${catPicker()}${listing()}${rules()}<button class="btn full" onclick="finish()" style="margin:18px 0">Save & finish this session</button>`;
+  return `${syncWarning()}<div class="hero"><h2>${loggedCount() ? `${loggedCount()} working sets logged` : 'Train smarter. Log faster.'}</h2><p class="desc">Tap a body part, choose an exercise, then log your sets. Your last sessions stay front and center.</p></div>${todaysLogged()}${savedToday()}${catPicker()}${listing()}${rules()}<button class="btn full" onclick="finish()" style="margin:18px 0">Save & finish this session</button>`;
 }
 
 function finish() {

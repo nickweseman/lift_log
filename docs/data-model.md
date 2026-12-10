@@ -50,6 +50,7 @@ state = {
 | `repsRL` | boolean (optional) | Separate right/left reps. Missing → on only if the name contains "cable side". |
 | `trackOrder` | boolean (optional) | FIRST / SECOND / THIRD-or-later tracking (`tracksOrder()`). Missing → on only if the name contains "chest press" or "incline press". Switching it ON in Edit exercise backfills `orders` on past sessions (see below). |
 | `firstRotation` | boolean (optional) | In the FIRST rotation (`inFirstRotation()`): the order-tracked member of a body-part group whose latest saved FIRST session is oldest (never = oldest) gets a NEXT FIRST badge (`nextFirst()`), shown only with 2+ members. Missing → on for names containing "chest press" or "incline press" (incl. Decline Chest Press). Checking it in a form also sets `trackOrder: true`. |
+| `assisted` | boolean (optional) | Assisted machine: LESS weight is stronger (`assisted()`, `bestOf()`, `isStronger()`): the benchmark `top`, weight PRs, weight regressions, the PR badge (0 = unassisted counts), defaults and the go-up cue all flip. Missing → on if the name contains "assisted". |
 | `sortOrder` | 1–10 \| null (optional) | Rank in lists (`sortExercises()`): ranked first by rank; blank and tied ranks by most recent saved session with logged sets; never-used last, then by name. |
 | `archived` | true (optional) | Deleted from choices; history still shows it. |
 
@@ -110,3 +111,18 @@ Edited dates are stored as local noon (`YYYY-MM-DDT12:00:00` → ISO).
   below `top`, or the rep sum above is negative. Shown at most once per exercise/order per session.
 
 Editing or deleting history changes these benchmarks: they are always read live.
+
+## Go-up cue (`goUpCue()`)
+
+The session today's defaults come from (`defaultsSession()`: newest in the same position, else any) qualifies
+when it has 3+ logged sets, all at one weight, each with 10+ reps (both sides for R/L). Then today's default
+rows start one increment heavier (lighter for assisted, not below 0; per side for plate-loaded) at 8 reps,
+and the logger shows the cue. Rows already in today's session are never changed.
+
+## Cloud refusals
+
+`push()` keeps the HTTP status of a 4xx answer in `refused` (413 = over the 5 MB limit): status line
+"NOT SYNCED ...", one toast, a warning card on Today, and a retry every 60 s instead of 3 s. A network
+error stays "Offline · retrying". Settings shows the data size (`dataSize()`, the bytes sent) against
+`CLOUD_LIMIT`, flagged from 80%.
+

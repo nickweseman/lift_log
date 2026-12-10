@@ -105,6 +105,23 @@ function inFirstRotation(e) {
   );
 }
 
+// Assisted machines (e.g. assisted pull-up): the weight helps, so LESS weight is stronger. Explicit
+// flag, else on when the name contains "assisted". Flips "best weight" for PRs, regressions, the PR
+// badge, defaults and the go-up cue.
+function assisted(e) {
+  return e?.assisted === true || (e?.assisted == null && /assisted/i.test(e?.name || ''));
+}
+
+// The strongest of some weights: heaviest, or lightest when assisted.
+function bestOf(e, weights) {
+  return assisted(e) ? Math.min(...weights) : Math.max(...weights);
+}
+
+// Is weight a stronger than weight b?
+function isStronger(e, a, b) {
+  return assisted(e) ? a < b : a > b;
+}
+
 function interval(e) {
   return Number(e.increment) === 2.5 ? 2.5 : 5;
 }

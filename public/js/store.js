@@ -136,7 +136,7 @@ async function api(method, data) {
     body: method === 'POST' ? JSON.stringify({ data }) : undefined,
     cache: 'no-store',
   });
-  if (!r.ok) throw Error('Sync request failed: ' + r.status);
+  if (!r.ok) throw Object.assign(Error('Sync request failed: ' + r.status), { status: r.status });
   return r.json();
 }
 
@@ -144,7 +144,7 @@ async function pull(automatic = false) {
   if (dirty) {
     await push(true);
     if (dirty) {
-      cloudStatus = 'Offline · local changes pending';
+      if (!refused) cloudStatus = 'Offline · local changes pending';
       renderStatus();
       return;
     }
@@ -185,6 +185,16 @@ async function pull(automatic = false) {
   renderStatus();
 }
 
+// Cloud size limit (netlify/lib/sync-handler.mjs MAX_BYTES) and this device's data size in bytes, as sent.
+const CLOUD_LIMIT = 5000000;
+function dataSize() {
+  return new TextEncoder().encode(JSON.stringify({ data: state })).length;
+}
+
+// HTTP status when the cloud REFUSED the last save (e.g. 413 = over 5 MB): retrying the same data will
+// not help, so the app says so instead of "Offline · retrying". null after a good save or a network error.
+let refused = null;
+
 async function push(force = false) {
   if (syncing || (!dirty && !force)) return;
   syncing = true;
@@ -195,17 +205,32 @@ async function push(force = false) {
   try {
     await api('POST', snapshot);
     if (version === revision) dirty = false;
+    refused = null;
     cloudStatus =
       'Synced · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   } catch (e) {
-    cloudStatus = 'Offline · retrying';
     dirty = true;
+    const status = e?.status >= 400 && e.status < 500 ? e.status : null;
+    if (status && refused !== status)
+      toast(
+        status === 413
+          ? 'Cloud is full: data is over 5 MB. Saved on this device only.'
+          : `Cloud refused the save (error ${status}). Saved on this device only.`,
+      );
+    refused = status;
+    cloudStatus =
+      status === 413
+        ? 'NOT SYNCED · cloud full (over 5 MB) · saved on this device'
+        : status
+          ? `NOT SYNCED · cloud refused (${status}) · saved on this device`
+          : 'Offline · retrying';
   } finally {
     syncing = false;
     renderStatus();
     if (dirty) {
       clearTimeout(syncTimer);
-      syncTimer = setTimeout(() => push(), 3000);
+      // A refused save is retried rarely (only a change on the server or smaller data can fix it).
+      syncTimer = setTimeout(() => push(), refused ? 60000 : 3000);
     }
   }
 }

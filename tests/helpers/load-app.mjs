@@ -79,6 +79,7 @@ export function loadApp({ storage = {}, fetch, confirm = () => true, now } = {})
     addEventListener: (type, fn) => (listeners['window:' + type] ||= []).push(fn),
     console,
     structuredClone,
+    TextEncoder,
     crypto: globalThis.crypto,
     URL,
     Blob,

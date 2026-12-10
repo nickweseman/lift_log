@@ -20,13 +20,17 @@ function recent(id, order = null) {
     .slice(0, PREVIOUS_SESSIONS);
 }
 
-// Heaviest weight ever logged for an exercise (its weight PR): all saved sessions, every position, plus
-// sets checked off today. Per side for plate-loaded exercises. null when nothing above 0 is logged.
+// Weight PR of an exercise: the heaviest weight ever logged (the lightest for assisted exercises, where
+// 0 = no assistance counts), from all saved sessions, every position, and sets checked off today. Per side
+// for plate-loaded exercises. null when nothing is logged (or only 0 lb on a normal exercise).
 function bestWeight(id) {
-  let best = 0;
+  const e = ex(id),
+    weights = [];
   for (const h of [...state.history, state.session])
-    for (const s of h.sets?.[id] || []) if (s.logged) best = Math.max(best, Number(s.weight) || 0);
-  return best > 0 ? best : null;
+    for (const s of h.sets?.[id] || []) if (s.logged) weights.push(Number(s.weight) || 0);
+  if (!weights.length) return null;
+  const best = bestOf(e, weights);
+  return best > 0 || assisted(e) ? best : null;
 }
 
 // Text for the badge on the right of each exercise in the list: its weight PR.
@@ -120,20 +124,57 @@ function fmt(s) {
   return s.repsL != null ? `${s.reps}/${s.repsL} × ${s.weight}` : `${s.reps} × ${s.weight}`;
 }
 
+// The training rule: 3-4 hard sets of 5-10 reps at one weight. Reaching the top of the range on every set
+// means it is time to add weight.
+const GO_UP_REPS = 10;
+const GO_UP_MIN_SETS = 3;
+
+// The session today's defaults come from: the newest one in the same position (order-tracked exercises),
+// else the newest of any position.
+function defaultsSession(id) {
+  const rows = recent(id, tracksOrder(ex(id)) ? sessionOrder(id) : null);
+  return rows[0] || recent(id)[0] || null;
+}
+
+// "Time to go up": when every logged set of that session (at least 3) was at one weight and reached
+// 10+ reps (both sides for R/L exercises), returns {from, to, reps}: last weight, next weight (one
+// increment up; per side for plate-loaded), the fewest reps done. Otherwise null.
+function goUpCue(id) {
+  const e = ex(id),
+    h = defaultsSession(id),
+    done = h?.sets[id]?.filter((s) => s.logged) || [];
+  if (done.length < GO_UP_MIN_SETS) return null;
+  const from = Number(done[0].weight) || 0;
+  if (from <= 0 || done.some((s) => (Number(s.weight) || 0) !== from)) return null;
+  // Assisted: one increment less help (not below 0).
+  const step = assisted(e) ? -interval(e) : interval(e);
+  const reps = done.map((s) =>
+    Math.min(Number(s.reps) || 0, s.repsL == null ? Infinity : Number(s.repsL) || 0),
+  );
+  if (Math.min(...reps) < GO_UP_REPS) return null;
+  return { from, to: Math.max(0, Math.round((from + step) * 10) / 10), reps: Math.min(...reps) };
+}
+
 function lastDefaults(id) {
-  const rows = recent(id, tracksOrder(ex(id)) ? sessionOrder(id) : null),
-    fallback = recent(id),
-    h = rows[0] || fallback[0],
+  const h = defaultsSession(id),
     prev = h?.sets[id]?.filter((s) => s.logged) || [];
   const e = ex(id);
   let number = e.id === 'e3' ? 225 : parseFloat(e.weight) || 0;
-  if (prev.length) number = Math.max(...prev.map((x) => Number(x.weight) || 0));
+  if (prev.length)
+    number = bestOf(
+      e,
+      prev.map((x) => Number(x.weight) || 0),
+    );
   const inc = interval(e);
+  const up = goUpCue(id);
+  if (up) number = up.to;
   if (!plateLoaded(e)) number = Math.round(number / inc) * inc;
+  // Going up: the heavier weight starts at 8 reps instead of last time's 10+.
+  const reps = up ? prev.map(() => 8) : prev.map((x) => Number(x.reps) || 8);
   return {
     weight: number,
-    reps: prev.map((x) => Number(x.reps) || 8),
-    repsL: prev.map((x) => (x.repsL == null ? null : Number(x.repsL))),
+    reps,
+    repsL: prev.map((x) => (x.repsL == null ? null : up ? 8 : Number(x.repsL))),
   };
 }
 
@@ -142,7 +183,13 @@ function previousBenchmark(id) {
   const h = recent(id, order)[0] || recent(id)[0];
   const rows = h?.sets?.[id]?.filter((x) => x.logged) || [];
   if (!rows.length) return null;
-  return { rows, top: Math.max(...rows.map((x) => Number(x.weight) || 0)) };
+  return {
+    rows,
+    top: bestOf(
+      ex(id),
+      rows.map((x) => Number(x.weight) || 0),
+    ),
+  };
 }
 
 function repProgress(id, benchmark) {
@@ -182,9 +229,19 @@ function regressionProgress(id, benchmark) {
     old = benchmark.rows,
     limit = Math.min(now.length, old.length);
   if (!limit || now.slice(0, limit).some((row) => !row.logged)) return null;
-  const peak = Math.max(...now.slice(0, limit).map((row) => Number(row.weight) || 0));
-  if (peak < benchmark.top)
-    return { type: 'weight', oldWeight: benchmark.top, newWeight: peak, compared: limit };
+  const e = ex(id);
+  const peak = bestOf(
+    e,
+    now.slice(0, limit).map((row) => Number(row.weight) || 0),
+  );
+  if (isStronger(e, benchmark.top, peak))
+    return {
+      type: 'weight',
+      oldWeight: benchmark.top,
+      newWeight: peak,
+      compared: limit,
+      assisted: assisted(e),
+    };
   // Compare only matching positions where both sets use the baseline's top weight.
   // A lower-weight set earns no rep credit, and cannot cause a rep regression by itself.
   const rep = repProgress(id, benchmark);

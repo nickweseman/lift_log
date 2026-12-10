@@ -1,0 +1,129 @@
+// Progress chart on the logger: the best weight of each saved session over time, one line per order
+// position for order-tracked exercises. Inline SVG; tap or drag to read a session.
+
+// Fixed color per position (validated on the card surface #1d2029, dark mode, all pairs).
+const ORDER_COLORS = { first: '#338ced', second: '#e76624', third: '#00a888' };
+const SINGLE_COLOR = ORDER_COLORS.first;
+const CHART = { w: 340, h: 150, left: 34, right: 10, top: 10, bottom: 22 };
+
+let chartPoints = []; // points of the chart on screen, for chartHover()
+
+// One point per saved session with logged sets: its best weight (bestOf) and the most reps at it.
+function chartSeries(id) {
+  const e = ex(id),
+    tracked = tracksOrder(e),
+    points = [];
+  for (const h of state.history) {
+    const done = h.sets?.[id]?.filter((s) => s.logged) || [];
+    const t = new Date(h.date).getTime();
+    if (!done.length || Number.isNaN(t)) continue;
+    const weight = bestOf(
+      e,
+      done.map((s) => Number(s.weight) || 0),
+    );
+    const reps = Math.max(
+      ...done.filter((s) => (Number(s.weight) || 0) === weight).map((s) => Number(s.reps) || 0),
+    );
+    points.push({ t, weight, reps, order: tracked ? h.orders?.[id] || DEFAULT_ORDER : null });
+  }
+  return points.sort((a, b) => a.t - b.t);
+}
+
+// Round tick values covering lo..hi: about 3 gridlines at 5/10/25/50... steps.
+function chartTicks(lo, hi) {
+  const span = Math.max(hi - lo, 5);
+  const step = [2.5, 5, 10, 20, 25, 50, 100].find((s) => span / s <= 3) || 100;
+  const start = Math.floor(lo / step) * step,
+    end = Math.ceil(hi / step) * step;
+  const ticks = [];
+  for (let v = start; v <= end + 1e-9; v += step) ticks.push(Math.round(v * 10) / 10);
+  if (ticks.length < 2) ticks.push(start + step);
+  return ticks;
+}
+
+function progressChart(id) {
+  const e = ex(id),
+    points = chartSeries(id);
+  chartPoints = [];
+  if (points.length < 2) return '';
+  const ticks = chartTicks(
+    Math.min(...points.map((p) => p.weight)),
+    Math.max(...points.map((p) => p.weight)),
+  );
+  const { w, h, left, right, top, bottom } = CHART;
+  const t0 = points[0].t,
+    t1 = points.at(-1).t,
+    y0 = ticks[0],
+    y1 = ticks.at(-1);
+  const x = (t) =>
+    left + (t1 === t0 ? (w - left - right) / 2 : ((t - t0) / (t1 - t0)) * (w - left - right));
+  const y = (v) => top + (1 - (v - y0) / (y1 - y0)) * (h - top - bottom);
+  chartPoints = points.map((p) => ({ ...p, x: x(p.t), y: y(p.weight) }));
+
+  const orders =
+    e && tracksOrder(e) ? ORDERS.filter((o) => points.some((p) => p.order === o)) : [null];
+  const color = (o) => (o ? ORDER_COLORS[o] : SINGLE_COLOR);
+  const grid = ticks
+    .map(
+      (v) =>
+        `<line x1="${left}" x2="${w - right}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${left - 6}" y="${y(v) + 3.5}" text-anchor="end">${v}</text>`,
+    )
+    .join('');
+  const fmtDay = (t) =>
+    new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const axis = `<text x="${left}" y="${h - 6}">${esc(fmtDay(t0))}</text><text x="${w - right}" y="${h - 6}" text-anchor="end">${esc(fmtDay(t1))}</text>`;
+  const lines = orders
+    .map((o) => {
+      const pts = chartPoints.filter((p) => p.order === o);
+      const path = pts
+        .map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+        .join('');
+      const dots = pts
+        .map(
+          (p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${color(o)}"/>`,
+        )
+        .join('');
+      return `<path d="${path}" stroke="${color(o)}"/>${dots}`;
+    })
+    .join('');
+  const legend =
+    orders.length > 1
+      ? `<div class="chartlegend">${orders.map((o) => `<span><i style="background:${color(o)}"></i>${orderLabel(o)}</span>`).join('')}</div>`
+      : '';
+  const what = assisted(e)
+    ? 'Assistance per session · lower is stronger'
+    : 'Best weight per session';
+  const unit = plateLoaded(e) ? 'lb per side' : 'lb';
+  return `<div class="section">Progress <span class="tiny">· ${what} (${unit})</span></div><div class="card chartcard">${legend}<div class="chartwrap"><svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(what)}, ${points.length} sessions" onpointermove="chartHover(event)" onpointerdown="chartHover(event)" onpointerleave="chartHover(null)">${grid}${axis}${lines}<line class="cursor" x1="0" x2="0" y1="${top}" y2="${h - bottom}" visibility="hidden"/></svg><div class="charttip" id="chartTip" hidden></div></div></div>`;
+}
+
+// The chart point nearest to an x position in chart units.
+function nearestChartPoint(chartX) {
+  let best = null;
+  for (const p of chartPoints)
+    if (!best || Math.abs(p.x - chartX) < Math.abs(best.x - chartX)) best = p;
+  return best;
+}
+
+// Tap/drag readout: a hairline at the nearest session and a tooltip with its date, weight and reps.
+function chartHover(event) {
+  const tip = $('chartTip'),
+    svg = event?.currentTarget,
+    cursor = document.querySelector('svg.chart .cursor');
+  if (!tip || !cursor) return;
+  if (!event || !svg?.getBoundingClientRect) {
+    tip.hidden = true;
+    cursor.setAttribute('visibility', 'hidden');
+    return;
+  }
+  const box = svg.getBoundingClientRect();
+  const p = nearestChartPoint(((event.clientX - box.left) / box.width) * CHART.w);
+  if (!p) return;
+  cursor.setAttribute('x1', p.x);
+  cursor.setAttribute('x2', p.x);
+  cursor.setAttribute('visibility', 'visible');
+  const day = new Date(p.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  tip.textContent = `${p.weight} lb × ${p.reps} · ${day}${p.order ? ' · ' + orderLabel(p.order) : ''}`;
+  tip.style.left = `${Math.min(Math.max((p.x / CHART.w) * 100, 18), 82)}%`;
+  tip.hidden = false;
+}

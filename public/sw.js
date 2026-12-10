@@ -2,7 +2,7 @@
 // Network first; on success the response is cached, and when offline the cached copy is served.
 // /api/ requests (cloud sync) are never cached.
 // Bump CACHE whenever PRECACHE changes so old caches are deleted on activate.
-const CACHE = 'pf-lift-log-v12-static';
+const CACHE = 'pf-lift-log-v13-static';
 const PRECACHE = [
   './',
   './index.html',
@@ -19,6 +19,7 @@ const PRECACHE = [
   './js/ui-exercise-form.js',
   './js/ui-session-editor.js',
   './js/ui-celebration.js',
+  './js/ui-chart.js',
   './js/ui-logger.js',
   './js/ui-history-settings.js',
   './js/main.js',
