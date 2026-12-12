@@ -136,6 +136,11 @@ function plateLoaded(e) {
   return e?.plateLoaded === true || (e?.plateLoaded == null && ['e3', 'e4'].includes(e?.id));
 }
 
+// Progress chart metric: 'weight' (default) or 'reps' (best single set, for rep-based exercises).
+function chartMetric(e) {
+  return e?.chartMetric === 'reps' ? 'reps' : 'weight';
+}
+
 function sortRank(e) {
   const n = Number(e?.sortOrder);
   return Number.isInteger(n) && n >= 1 && n <= 10 ? n : null;

@@ -104,6 +104,14 @@ test('plate loaded: explicit flag, else default on for leg press (e3) and hack s
   assert.equal(app.run(`plateLoaded({id:'x', plateLoaded:true})`), true);
 });
 
+test('chartMetric defaults to weight and accepts reps', () => {
+  assert.equal(app.run(`chartMetric({})`), 'weight');
+  assert.equal(app.run(`chartMetric(undefined)`), 'weight');
+  assert.equal(app.run(`chartMetric({chartMetric:'weight'})`), 'weight');
+  assert.equal(app.run(`chartMetric({chartMetric:'reps'})`), 'reps');
+  assert.equal(app.run(`chartMetric({chartMetric:'other'})`), 'weight');
+});
+
 test('sort rank accepts integers 1-10 only', () => {
   assert.equal(app.run(`sortRank({sortOrder: 1})`), 1);
   assert.equal(app.run(`sortRank({sortOrder: '10'})`), 10);

@@ -217,6 +217,108 @@ test('no chart with fewer than 2 sessions; tap readout finds the nearest session
   assert.deepEqual(app.json(`chartTicks(95, 100)`), [95, 97.5, 100]);
 });
 
+test('rep-based progress chart plots best single-set reps with integer ticks and rep readout', () => {
+  const app = appWith({
+    history: [
+      triceps('c', '2026-12-03', [row(0, 8), row(0, 7), row(0, 6)]),
+      triceps('b', '2026-12-02', [row(0, 6), row(0, 7), row(0, 5)]),
+      triceps('a', '2026-12-01', [row(0, 5), row(0, 4)]),
+      triceps('x', '2026-11-30', [row(0, 20, { logged: false })]),
+    ],
+  });
+  app.run(`ex('e9').chartMetric = 'reps'`);
+  assert.deepEqual(app.json(`chartSeries('e9').map(p => [p.reps, p.sets, p.metric])`), [
+    [5, 2, 'reps'],
+    [7, 3, 'reps'],
+    [8, 3, 'reps'],
+  ]);
+  assert.deepEqual(app.json(`chartTicks(5, 8, true)`), [5, 6, 7, 8]);
+  assert.deepEqual(app.json(`chartTicks(5, 5, true)`), [5, 6]);
+  assert.deepEqual(app.json(`chartTicks(6, 12, true)`), [6, 8, 10, 12]);
+  app.run(`openEx('e9')`);
+  const html = app.el('view').innerHTML;
+  assert.match(html, /Progress <span class="tiny">· Best set per session \(reps\)<\/span>/);
+  assert.equal((html.match(/<circle /g) || []).length, 3);
+  assert.match(app.run(`chartTipText(nearestChartPoint(340))`), /^8 reps · 3 sets · /);
+  assert.match(
+    app.run(
+      `chartTipText({ t: Date.parse('2026-12-01T12:00:00Z'), reps: 1, sets: 1, metric: 'reps', order: 'first' })`,
+    ),
+    /^1 rep · 1 set · .* · FIRST$/,
+  );
+});
+
+test('rep-based chart works with R/L reps and order-tracked exercises', () => {
+  const app = appWith({
+    history: [
+      session({
+        id: 'b',
+        date: '2026-12-02',
+        sets: { e6: [row(0, 8, { repsL: 10 }), row(0, 7, { repsL: 7 })] },
+        orders: { e6: 'second' },
+      }),
+      session({
+        id: 'a',
+        date: '2026-12-01',
+        sets: { e6: [row(0, 6), row(0, 5)] },
+        orders: { e6: 'first' },
+      }),
+    ],
+  });
+  app.run(`ex('e6').chartMetric = 'reps'; openEx('e6')`);
+  assert.deepEqual(app.json(`chartSeries('e6').map(p => [p.reps, p.order])`), [
+    [6, 'first'],
+    [10, 'second'],
+  ]);
+  const html = app.el('view').innerHTML;
+  assert.match(html, /Best set per session \(reps\)/);
+  assert.match(html, /<div class="chartlegend">.*FIRST.*SECOND<\/span><\/div>/);
+});
+
+test('Log exercise switches Progress chart between weight-based and rep-based immediately', () => {
+  const app = appWith({
+    history: [
+      triceps('b', '2026-12-02', [row(0, 8), row(0, 6)]),
+      triceps('a', '2026-12-01', [row(0, 5), row(0, 5)]),
+    ],
+  });
+  app.run(`openEx('e9')`);
+  assert.match(app.el('view').innerHTML, /Best weight per session \(lb\)/);
+  assert.match(app.el('view').innerHTML, /Change to rep-based/);
+  app.run(`changeChartMetric('e9')`);
+  assert.equal(app.run(`ex('e9').chartMetric`), 'reps');
+  assert.match(app.el('view').innerHTML, /Best set per session \(reps\)/);
+  assert.match(app.el('view').innerHTML, /Change to weight-based/);
+  app.run(`changeChartMetric('e9')`);
+  assert.equal(app.run(`ex('e9').chartMetric`), 'weight');
+  assert.match(app.el('view').innerHTML, /Best weight per session \(lb\)/);
+});
+
+test('Progress chart metric is in Add and Edit exercise forms and saves', () => {
+  const app = appWith({ category: 'Back' });
+  app.run('openAdd()');
+  assert.match(app.el('view').innerHTML, /id="newChartMetric"/);
+  app.el('newExerciseName').value = 'Pull-up Real Bar';
+  app.el('newMachine').value = '';
+  app.queries.set('input[name="newGroup"]:checked', [{ value: 'Back' }]);
+  app.el('newSortOrder').value = '';
+  app.el('newChartMetric').value = 'reps';
+  app.run('createExercise({preventDefault(){}})');
+  const added = app.json('state.exercises').at(-1);
+  assert.equal(added.chartMetric, 'reps');
+
+  app.run(`openEditExercise(${JSON.stringify(added.id)})`);
+  assert.match(app.el('view').innerHTML, /id="editChartMetric"[\s\S]*value="reps" selected/);
+  app.el('editExName').value = added.name;
+  app.el('editMachine').value = '';
+  app.queries.set('input[name="editGroup"]:checked', [{ value: 'Back' }]);
+  app.el('editIncrement').value = '5';
+  app.el('editSortOrder').value = '';
+  app.el('editChartMetric').value = 'weight';
+  app.run('updateExercise({preventDefault(){}})');
+  assert.equal(app.run(`chartMetric(ex(${JSON.stringify(added.id)}))`), 'weight');
+});
+
 // ---- Refused cloud saves ----
 
 function cloudApp(postStatus) {
