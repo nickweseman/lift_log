@@ -21,7 +21,7 @@ Export → Import data move and its checks, and what was verified locally.
 - Open, by the user's choice: retiring Netlify. The user will say when; until then leave it untouched (checklist
   at the end of docs/cloudflare-migration.md).
 
-### Session log 2026-12-19 (all pushed to `master`, so all deployed on Cloudflare; last commit 0998b0f)
+### Session log 2026-12-19 (all pushed to `master`, so all deployed on Cloudflare; last code commit ed04d96)
 - e0a84f0: the migration code: Pages Function `functions/api/sync.js`, R2 adapter, sync-code check
   (`lib/sync-auth.mjs`), app sends the code + Settings entry, backup-copy script, runbook, docs. Verified locally
   with `wrangler pages dev` + local R2 (401 without/with wrong code; import of the live data matched exactly).
@@ -35,6 +35,11 @@ Export → Import data move and its checks, and what was verified locally.
   so stale UI needs a failed/slow (>2.5 s) fetch or an app resumed from the background; the "re-enter the code"
   prompt was most likely the old UI (which always showed an empty field even with a code saved), unless it was an
   iPhone home-screen app, whose storage is separate from Safari. The user then reinstalled the phone app; done.
+- ed04d96: favicons for Edge tabs/favorites: added `public/favicon.svg` and multi-size `public/favicon.ico`
+  (16/32/48px) adapting the `#bafa6f` rounded square + `#172319` checkmark from `icon.png`, linked in
+  `public/index.html` alongside `manifest.webmanifest` and `apple-touch-icon` (`icon.png`), precached in
+  `public/sw.js` (stamped `pf-lift-log-2a5616bb20af`), guarded by `tests/site.test.mjs`, and verified live on
+  the custom domain (200 for `/favicon.ico`, `/favicon.svg`, and `/`).
 - The public hostname is "the custom domain". NEVER write it (or the `*.pages.dev` name) in this repo: the repo
   is public (the user's rule, 2026-12-19). The user knows it.
 - Netlify site `glittery-muffin-2af2b5` stays live and UNTOUCHED as the fallback until the user says to retire
