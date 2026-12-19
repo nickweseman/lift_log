@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { BlobsServer } from '@netlify/blobs/server';
 import { getStore } from '@netlify/blobs';
-import { handleSync, STORE_NAME, BLOB_KEY } from '../netlify/lib/sync-handler.mjs';
+import { handleSync, STORE_NAME, BLOB_KEY } from '../lib/sync-handler.mjs';
 
 const token = 'test-token';
 let server, dir, open;

@@ -1,4 +1,4 @@
-// App state: load from localStorage (with v1 migration), save, and Netlify cloud sync (pull/push).
+// App state: load from localStorage (with v1 migration), save, and cloud sync (pull/push) via /api/sync.
 // Also holds small DOM helpers ($, esc, toast) used everywhere.
 
 let state;
@@ -186,10 +186,26 @@ function save() {
   syncTimer = setTimeout(() => push(), PUSH_DELAY);
 }
 
+// Sync code: the shared secret the Cloudflare host requires on /api/sync (`Authorization: Bearer <code>`).
+// Entered once per device in Settings and kept in its own localStorage key, so it is never part of the
+// workout data, Export JSON or the cloud copy. Hosts that do not check it ignore the header.
+const SYNC_CODE_KEY = KEY + ':sync-code';
+function syncCode() {
+  try {
+    return localStorage.getItem(SYNC_CODE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
 async function api(method, data) {
+  const code = syncCode();
   const r = await fetch('/api/sync', {
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(code ? { Authorization: 'Bearer ' + code } : {}),
+    },
     body: method === 'POST' ? JSON.stringify({ data }) : undefined,
     cache: 'no-store',
   });
@@ -287,13 +303,18 @@ async function pull(automatic = false) {
       'Synced · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     if (!automatic) toast('Cloud sync complete');
   } catch (e) {
-    cloudStatus = 'Offline · saved on this device';
-    if (!automatic) toast('Offline; changes remain on device');
+    if (e?.status === 401) {
+      cloudStatus = 'NOT SYNCED · enter the sync code in Settings · saved on this device';
+      if (!automatic) toast('Sync code missing or wrong: enter it in Settings');
+    } else {
+      cloudStatus = 'Offline · saved on this device';
+      if (!automatic) toast('Offline; changes remain on device');
+    }
   }
   renderStatus();
 }
 
-// Cloud size limit (netlify/lib/sync-handler.mjs MAX_BYTES) and this device's data size in bytes, as sent.
+// Cloud size limit (lib/sync-handler.mjs MAX_BYTES) and this device's data size in bytes, as sent.
 const CLOUD_LIMIT = 5000000;
 function dataSize() {
   return new TextEncoder().encode(JSON.stringify({ data: state })).length;
@@ -324,15 +345,19 @@ async function push(force = false) {
       toast(
         status === 413
           ? 'Cloud is full: data is over 5 MB. Saved on this device only.'
-          : `Cloud refused the save (error ${status}). Saved on this device only.`,
+          : status === 401
+            ? 'Sync code missing or wrong: enter it in Settings. Saved on this device only.'
+            : `Cloud refused the save (error ${status}). Saved on this device only.`,
       );
     refused = status;
     cloudStatus =
       status === 413
         ? 'NOT SYNCED · cloud full (over 5 MB) · saved on this device'
-        : status
-          ? `NOT SYNCED · cloud refused (${status}) · saved on this device`
-          : 'Offline · retrying';
+        : status === 401
+          ? 'NOT SYNCED · enter the sync code in Settings · saved on this device'
+          : status
+            ? `NOT SYNCED · cloud refused (${status}) · saved on this device`
+            : 'Offline · retrying';
   } finally {
     syncing = false;
     renderStatus();

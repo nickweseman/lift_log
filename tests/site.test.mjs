@@ -1,4 +1,4 @@
-// Deploy-shape checks: files the browser, service worker and Netlify expect really exist.
+// Deploy-shape checks: files the browser, service worker, Cloudflare Pages and Netlify expect really exist.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -37,6 +37,23 @@ test('every script and stylesheet the page loads is precached for offline use', 
 test('manifest icons exist', () => {
   const manifest = JSON.parse(read(PUBLIC, 'manifest.webmanifest'));
   for (const icon of manifest.icons) assert.ok(existsSync(path.join(PUBLIC, icon.src)), icon.src);
+});
+
+test('Cloudflare Pages: /api/sync is served by functions/api/sync.js (route = file path)', async () => {
+  assert.ok(existsSync(path.join(ROOT, 'functions/api/sync.js')));
+  const mod = await import('../functions/api/sync.js');
+  assert.equal(typeof mod.onRequest, 'function');
+  // Pages treats every export named onRequest* as a handler; nothing else should be exported.
+  assert.deepEqual(Object.keys(mod), ['onRequest']);
+});
+
+test('the site has no hardcoded origins (it must work on any host: Netlify, Pages, custom domain)', () => {
+  const files = ['index.html', 'sw.js', 'manifest.webmanifest', ...scriptOrder()];
+  for (const f of files)
+    assert.doesNotMatch(read(PUBLIC, f), /https?:\/\/|netlify\.app|pages\.dev/, f);
+  const manifest = JSON.parse(read(PUBLIC, 'manifest.webmanifest'));
+  assert.equal(manifest.start_url, './');
+  assert.equal(manifest.scope, './');
 });
 
 test('netlify.toml publishes public/ and routes /api/sync to the function', () => {

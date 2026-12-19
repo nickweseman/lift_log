@@ -6,19 +6,20 @@ The same document lives in two places:
 | Where | Name | Notes |
 | --- | --- | --- |
 | Browser localStorage | key `pf-liftlog-v2` | Written on every `save()`. Legacy key `pf-liftlog-v1` is read once if v2 is missing. |
-| Netlify Blobs | store `pf-workouts-v2`, key `shared-workout-database` | Written by `POST /api/sync` (whole document, last write wins, max 5,000,000 chars; was 1,000,000 until 2026-12). |
-| Netlify Blobs | same store, keys `backups/YYYY-MM-DD` (UTC day) | Daily snapshot: before the first save of a UTC day, the server copies the current document here. Newest 30 kept. Read-only for the app. |
+| Cloud: Cloudflare R2 | bucket `pf-workouts-v2`, key `shared-workout-database` | Written by `POST /api/sync` (whole document, last write wins, max 5,000,000 chars; was 1,000,000 until 2026-12). Before the 2026-12 move to Cloudflare: Netlify Blobs store `pf-workouts-v2`, same key (that copy stays frozen until the Netlify site is retired). |
+| Cloud: Cloudflare R2 | same bucket, keys `backups/YYYY-MM-DD` (UTC day) | Daily snapshot: before the first save of a UTC day, the server copies the current document here. Newest 30 kept. Read-only for the app. |
 
 Size: the document was about 200 KB on 2026-12-10 (56 sessions over 2 months, about 100 KB/month).
-The real ceiling is about 5 MB (Netlify Function request bodies max 6 MB; browser localStorage about 5 MB),
+The real ceiling is about 5 MB (browser localStorage about 5 MB; the server limit is 5,000,000 chars),
 so roughly four years at that rate. Plan archiving or splitting history before then.
 
-Restore a backup (read-only commands, run from the repo with the Netlify CLI):
-`netlify blobs:list pf-workouts-v2 --prefix backups/`, then
-`netlify blobs:get pf-workouts-v2 backups/2026-12-11 -O restore.json`, then import `restore.json`
-in the app (Settings → Import JSON), which replaces the data and syncs it.
+Restore a backup: Cloudflare dashboard → R2 → bucket `pf-workouts-v2` → `backups/<date>` → Download
+(or `npx wrangler r2 object get pf-workouts-v2/backups/2026-12-11 --remote --file restore.json`), then import
+`restore.json` in the app (Settings → Import JSON), which replaces the data and syncs it.
 
-Also in localStorage: `pf-liftlog-v2:unsynced` = `'1'` while this device has changes the cloud has not
+Also in localStorage: `pf-liftlog-v2:sync-code` = the sync code this device sends as
+`Authorization: Bearer <code>` (Settings → Sync code; never part of the document or Export JSON).
+`pf-liftlog-v2:unsynced` = `'1'` while this device has changes the cloud has not
 accepted (absent otherwise). On start, a set flag makes `pull()` upload first instead of replacing local data.
 `pf-liftlog-v2:needs-pull` = `'1'` while this device has never completed a cloud check since it started
 blank (new phone, cleared site data) or was Reset: nothing is uploaded until then. At that check the cloud

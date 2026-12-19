@@ -1,30 +1,32 @@
 # Planet Fitness Lift Log V3
 
-Deploy by importing this repository into Netlify via GitHub (not basic Netlify Drop). Dependencies are in package.json; Netlify Functions and Blobs provide cloud storage.
+Hosting: Cloudflare Pages (static `public/` plus one Pages Function, `/api/sync`, storing the data in an R2 bucket), served at the custom domain. The site was on Netlify until the 2026-12 migration; see `docs/cloudflare-migration.md`. The Netlify site stays up, untouched, as a fallback until it is retired.
 
 ## Project layout and development
 
-- `public/`: the website Netlify serves (no build step): `index.html`, `css/app.css`, `js/*.js`, `sw.js`, manifest and icons.
-- `netlify/functions/sync.mjs`: the `/api/sync` cloud function (logic in `netlify/lib/sync-handler.mjs`).
-- `tests/`: unit tests. `docs/data-model.md`: the saved data format.
+- `public/`: the website (no build step): `index.html`, `css/app.css`, `js/*.js`, `sw.js`, manifest and icons.
+- `functions/api/sync.js`: the `/api/sync` Cloudflare Pages Function. Logic in `lib/sync-handler.mjs` (shared), R2 adapter `lib/r2-store.mjs`, sync-code check `lib/sync-auth.mjs`.
+- `netlify.toml`, `netlify/functions/sync.mjs`: the old Netlify host (kept until it is retired).
+- `tests/`: unit tests. `docs/data-model.md`: the saved data format. `docs/cloudflare-migration.md`: hosting settings and the migration runbook.
 - `AGENTS.md`: guide for AI coding agents (`CLAUDE.md` points to it).
 
 ```
 npm install
 npm test              # unit tests (Node's built-in test runner)
 npm run format        # Prettier
-python -m http.server 8000 --directory public   # local preview (cloud sync shows offline)
+npm run dev:cf        # local Cloudflare stack: site + function + local R2, http://localhost:8788, sync code local-dev-sync-code-123456
+python -m http.server 8000 --directory public   # static-only preview (cloud sync shows offline)
 ```
 
-Netlify settings come from `netlify.toml`: publish directory `public`, functions `netlify/functions`, no build command.
+Cloudflare Pages settings (dashboard): production branch `master`, build command empty, build output directory `public`, root directory `/`; Production bindings: R2 bucket `pf-workouts-v2` as `LIFT_LOG_DATA`, secret `SYNC_TOKEN`.
 
-Cloud backups: before the first save of each day (UTC), the server keeps a copy of the previous data under `backups/YYYY-MM-DD` (newest 30). To restore: `netlify blobs:get pf-workouts-v2 backups/<date> -O restore.json`, then Settings → Import JSON. See `docs/data-model.md`.
+Deploying: every push to `master` deploys production (Pages Free plan: 500 builds a month). Run `npm test` and `npm run format:check` before pushing.
 
-Deploying: automatic deploys on push are turned off to save Netlify credits (each production deploy costs 15 of the Free plan's 300 a month). Push freely, then deploy with the Netlify CLI (`npm i -g netlify-cli`, `netlify login`, `netlify link`): `npm run deploy` for production, or `npm run deploy:preview` for a private draft URL. Both run the tests first. Every deploy of the site, drafts included, uses the same live workout data.
+Cloud backups: before the first save of each day (UTC), the server keeps a copy of the previous data under `backups/YYYY-MM-DD` (newest 30) in the R2 bucket. To restore: Cloudflare dashboard → R2 → `pf-workouts-v2` → `backups/<date>` → Download, then Settings → Import JSON. See `docs/data-model.md`.
 
-The app requires no password. All users of this same deployment share **one public, writable data store**. Anyone who knows the website address can potentially see or edit your workout data. Do not put sensitive information in workout notes.
+Sync code: the cloud requires a shared secret (`Authorization: Bearer <code>`). Each device enters it once in Settings → Sync code; it stays on that device and is not part of Export JSON. There are no accounts: everyone with the code shares one data store. Do not put sensitive information in workout notes.
 
-A completed set is saved immediately in the browser and synced to Netlify in the background. Pull down from the top to fetch cloud state. On reconnect / returning to the tab, sync resumes. Simultaneous edits on different devices can overwrite one another (last-write-wins). Export backups regularly.
+A completed set is saved immediately in the browser and synced to the cloud in the background. Pull down from the top to fetch cloud state. On reconnect / returning to the tab, sync resumes. Simultaneous edits on different devices can overwrite one another (last-write-wins). Export backups regularly.
 
 For an existing V2 user: local V2 data is reused when upgrading on the same browser/origin. If no cloud data exists it initializes cloud data from local. If cloud data exists it loads cloud data, so export any unsynced V2 data before switching. The old passphrase-keyed cloud records are not automatically migrated; export them in V2 and import in V3.
 
@@ -96,3 +98,9 @@ Turning it on for an exercise that already has history fills in each past sessio
 - **Assisted exercises.** New "Assisted" checkbox (on by default for names with "assisted"): less weight counts as stronger for the PR badge, PR pop-ups, regression alerts and the go-up cue (which suggests less assistance).
 - **Sync errors are clear.** If the cloud refuses a save (for example data over 5 MB), the app says "NOT SYNCED" with a warning on Today instead of "Offline · retrying" forever. Settings shows how much of the 5 MB the data uses.
 - **Safer offline, faster on weak Wi-Fi.** A workout logged without signal is no longer lost if the phone closes the app before it uploads: it uploads on the next start. The app opens from its saved copy after 2.5 s on a bad connection instead of hanging. Uploads wait 1 s after your last tap (one upload per burst) and go out at once when you leave the app. History shows 30 sessions at a time.
+
+## V15: Cloudflare Pages hosting and a sync code
+
+- **New address.** The app moves from Netlify to Cloudflare Pages at the custom domain. The data moves once with Export JSON (old site) → Import JSON (new site); the steps are in `docs/cloudflare-migration.md`. Reinstall the home-screen app from the new address.
+- **Sync code.** The cloud now refuses anyone without the shared code. Enter it once per device in Settings → Sync code. Without it the app works on the device only and says "enter the sync code in Settings".
+- Same data format, same daily backups (newest 30), same 5 MB limit. Settings now says "Automatic cloud sync" instead of naming Netlify.

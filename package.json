@@ -7,8 +7,9 @@
     "test": "node --test \"tests/**/*.test.mjs\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "deploy:preview": "npm test && netlify deploy",
-    "deploy": "npm test && netlify deploy --prod"
+    "dev:cf": "npx --yes wrangler@4 pages dev public --r2=LIFT_LOG_DATA=pf-workouts-v2 --binding SYNC_TOKEN=local-dev-sync-code-123456 --persist-to .wrangler/state",
+    "netlify:deploy:preview": "npm test && netlify deploy",
+    "netlify:deploy": "npm test && netlify deploy --prod"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.4"

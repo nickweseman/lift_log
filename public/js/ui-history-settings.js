@@ -43,7 +43,18 @@ function sizeLine() {
 }
 
 function settings() {
-  return `<div class="section">Netlify automatic sync</div><div class="card"><b id="cloudStatus">${esc(cloudStatus)}</b>${sizeLine()}<p class="desc">The app automatically saves each change to Netlify Blobs, including every set marked DONE. Pull down from the top of the app to force a sync, or tap below.</p><button class="btn full" onclick="manualSync()">↻ Sync now</button><p class="tiny">No account or password. Anyone who knows your website address can potentially read or change these records. All browsers visiting this website share one workout database; do not post the URL publicly.</p></div><div class="section">Backup and restore</div><div class="card"><div class="actions"><button class="btn subtle" onclick="exportJSON()">Export JSON</button><button class="btn subtle" onclick="$('import').click()">Import JSON</button></div><input id="import" class="hide" type="file" accept=".json,application/json" onchange="importJSON(this.files[0])"><div class="line"></div><button class="btn danger full" onclick="reset()">Reset local data</button></div>`;
+  return `<div class="section">Automatic cloud sync</div><div class="card"><b id="cloudStatus">${esc(cloudStatus)}</b>${sizeLine()}<p class="desc">The app automatically saves each change to the cloud, including every set marked DONE. Pull down from the top of the app to force a sync, or tap below.</p><button class="btn full" onclick="manualSync()">↻ Sync now</button><div class="line"></div><label class="tiny" for="syncCode">Sync code (${syncCode() ? 'set on this device' : 'not set on this device'})</label><div class="actions"><input id="syncCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your sync code"><button class="btn subtle" onclick="saveSyncCode()">Save code</button></div><p class="tiny">No account. Each device needs the sync code once; it stays on the device and is not part of Export JSON. All devices with the code share one workout database.</p></div><div class="section">Backup and restore</div><div class="card"><div class="actions"><button class="btn subtle" onclick="exportJSON()">Export JSON</button><button class="btn subtle" onclick="$('import').click()">Import JSON</button></div><input id="import" class="hide" type="file" accept=".json,application/json" onchange="importJSON(this.files[0])"><div class="line"></div><button class="btn danger full" onclick="reset()">Reset local data</button></div>`;
+}
+
+// Stores the sync code typed in Settings (empty = forget it), then syncs with it at once.
+function saveSyncCode() {
+  const code = ($('syncCode')?.value || '').trim();
+  if (code) localStorage.setItem(SYNC_CODE_KEY, code);
+  else localStorage.removeItem(SYNC_CODE_KEY);
+  refused = null;
+  toast(code ? 'Sync code saved' : 'Sync code removed');
+  render();
+  pull(false);
 }
 
 function exportJSON() {

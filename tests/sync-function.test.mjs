@@ -8,9 +8,9 @@ import {
   MAX_BYTES,
   BACKUP_PREFIX,
   BACKUPS_KEPT,
-} from '../netlify/lib/sync-handler.mjs';
+} from '../lib/sync-handler.mjs';
 
-/** In-memory stand-in for a Netlify Blobs store (string values, like the real one). */
+/** In-memory stand-in for the store interface (Netlify Blobs API; R2 via lib/r2-store.mjs) (string values, like the real one). */
 function fakeStore(entries = {}) {
   const data = new Map(Object.entries(entries));
   const calls = [];

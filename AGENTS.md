@@ -1,20 +1,36 @@
 # AGENTS.md
 
 Lift Log: a phone-first workout tracker (PWA) for the user's Planet Fitness strength sessions.
-Static site in `public/` plus one Netlify Function (`/api/sync`) that stores the whole app
-database as one JSON blob in Netlify Blobs. No framework, no build step, no login.
+Static site in `public/` plus one Cloudflare Pages Function (`/api/sync`) that stores the whole app
+database as one JSON blob in a Cloudflare R2 bucket. No framework, no build step, no accounts (a shared
+"sync code" protects `/api/sync`).
+
+## HOSTING MIGRATION IN PROGRESS (Netlify → Cloudflare Pages), as of 2026-12-19
+Read `docs/cloudflare-migration.md` first: what replaced each Netlify piece, the dashboard steps, the
+Export → Import data move and its checks, and what was verified locally.
+- Code is on `master` and pushed; NOTHING is deployed to Cloudflare yet, and DNS is untouched. The user does the
+  dashboard steps; then every push to `master` deploys (see Deploy).
+- The public hostname is "the custom domain". NEVER write it (or the `*.pages.dev` name) in this repo: the repo
+  is public (the user's rule, 2026-12-19). The user knows it.
+- Netlify site `glittery-muffin-2af2b5` stays live and UNTOUCHED as the fallback until the user says to retire
+  it: do not delete it, redeploy it, or write to its Blobs. Its copy of the data freezes at the user's export.
+  Retirement checklist: end of `docs/cloudflare-migration.md`.
+- Stop and ask the user before: deleting anything Netlify, any DNS change, anything that risks workout data.
+- The user's daily export automation switches to the custom domain (and sends the sync code header) only after
+  the user verifies the import. Do not change that automation.
+- The first Cloudflare deploy ships `master` as it is, which includes two changes never deployed on Netlify:
+  98bc6ee (unticking Track order leaves the FIRST rotation) and 814ef86 (weight/rep-based Progress chart setting).
 
 The work goes in phases; do one phase at a time and stop for the user's check.
 
 ## Status
-Everything below is DEPLOYED: the last production deploy (2026-12-10) is commit 922591d, and GitHub `master`
-matches it. Details of each change: README version history (V11-V14) and docs/data-model.md.
+Everything below was DEPLOYED on Netlify: the last Netlify production deploy (2026-12-10) is commit 922591d. Details of each change: README version history (V11-V14) and docs/data-model.md.
 
 - Phase 1 (cleanup, agent docs, unit tests; no behavior or data changes): done.
   - The single 52 KB `index.html` was split into `public/index.html`, `public/css/app.css` and `public/js/*.js`
     (verified equivalent: same JS syntax tree, same minified CSS, identical render in headless Edge).
   - Site files live in `public/` (`netlify.toml` publishes it); the sync logic is in `netlify/lib/sync-handler.mjs`.
-  - The EXISTING Netlify site is linked to the GitHub repo, but continuous deployment is STOPPED (see Deploy).
+  - The old Netlify site is linked to the GitHub repo, but its continuous deployment is STOPPED.
 - Phase 1.5: done. 5 MB cloud limit; daily cloud backups `backups/YYYY-MM-DD` (newest 30); opening an exercise no
   longer uploads; plates on the Today screen; small cleanups.
 - Phase 2 (features, one user request at a time): done so far:
@@ -44,8 +60,10 @@ matches it. Details of each change: README version history (V11-V14) and docs/da
 - Done by the user: checked the deploy on the phone; set the machines of the two Knee Raises and Intermediate Scrunches.
 - Done by the user: "Chest press · Matrix Ultra" is NOT in the round robin (only used when the main machine is
   unavailable); the user turned off its Track order and FIRST rotation in the app.
-- Not deployed yet: in Edit exercise, unticking Track order now also takes the exercise out of the FIRST rotation
-  (before, a still-ticked rotation box turned tracking back on).
+- Not deployed yet (goes out with the first Cloudflare deploy): in Edit exercise, unticking Track order now also
+  takes the exercise out of the FIRST rotation; and the per-exercise weight-based / rep-based Progress chart setting.
+- Migration (2026-12-19): the user chose R2 storage, a sync code on all `/api/sync` reads and writes, and keeping
+  the hostname out of the repo. Waiting on the user's dashboard steps (docs/cloudflare-migration.md).
 - Choices made without an answer, so change them if the user says so: newly tracked exercises default to SECOND (like the
   chest presses), and the go-up cue resets reps to 8.
 - Next Phase 2 ideas offered but not chosen: warm-up sets worked out from the working weight, and a rest timer.
@@ -60,12 +78,20 @@ matches it. Details of each change: README version history (V11-V14) and docs/da
   listeners, startup; must stay last).
 - `public/sw.js`: offline service worker (network first, cache fallback; skips `/api/`).
 - `public/css/app.css`, `public/manifest.webmanifest`, icons.
-- `netlify/functions/sync.mjs` → `netlify/lib/sync-handler.mjs`: GET/POST `/api/sync`.
+- `functions/api/sync.js`: the Cloudflare Pages Function for GET/POST `/api/sync` (the file path is the route).
+  It checks the sync code (`lib/sync-auth.mjs`, secret `SYNC_TOKEN`), then runs `lib/sync-handler.mjs` on the R2
+  bucket bound as `LIFT_LOG_DATA` through `lib/r2-store.mjs` (an adapter giving R2 the store API the handler uses).
+  Only `onRequest` may be exported from files in `functions/` (Pages treats `onRequest*` exports as routes).
+- `lib/sync-handler.mjs`: request handling, shared by both hosts: key, 5 MB limit, daily backups.
+- OLD host, kept until retired: `netlify.toml`, `netlify/functions/sync.mjs` (Netlify Blobs, no sync code).
+- `scripts/copy-netlify-backups-to-r2.ps1`: one-time copy of the Netlify daily backups into R2 (Netlify read-only).
 - `docs/data-model.md`: the stored JSON shape and the PR/regression rules. **Read it before touching data.**
 - `tests/`: `node:test` unit tests. `tests/helpers/load-app.mjs` runs the real browser scripts in a
   Node `vm` with a fake DOM/localStorage/fetch/timers. `sync-blobs-integration.test.mjs` runs the sync
   handler against the real `@netlify/blobs` library on its local `BlobsServer` (temp folder, never Netlify).
-- `README.md`: user-facing notes and the version history (V3–V14).
+  `sync-r2.test.mjs` runs the Pages Function on an in-memory R2 bucket; `sync-code.test.mjs` the app side of the code.
+- `README.md`: user-facing notes and the version history (V3–V15).
+- `docs/cloudflare-migration.md`: hosting settings, migration runbook, and what was verified.
 
 ## How the app works
 - UI = HTML strings: each view function returns a template string, `render()` puts it in `#view`,
@@ -76,73 +102,82 @@ matches it. Details of each change: README version history (V11-V14) and docs/da
   or at once when the app is hidden, retry every 3 s while offline, 60 s while the cloud refuses), then `render()`.
   Unsynced changes are flagged in localStorage `pf-liftlog-v2:unsynced`, so a restart uploads them instead of
   pulling the older cloud copy over them.
+- Every `/api/sync` request sends `Authorization: Bearer <sync code>` when the device has one (localStorage
+  `pf-liftlog-v2:sync-code`, entered in Settings; never part of the data or Export JSON). A 401 shows
+  "NOT SYNCED · enter the sync code in Settings"; a blank device uploads nothing until a pull succeeds.
 - `pull()` runs on start, tab focus, reconnect and pull-down; it replaces local `state` with the cloud
   copy whenever there are no unsynced local changes. Whole-document last write wins.
 - Screen state is in globals: `page`, `selected`, `adding`, `editingExercise`, `editingSession`, `editingPlates`.
 
 ## Working rules
 - Ask before deviating from what the user asked for in the current phase.
-- **Data safety.** The live Netlify Blobs document holds the user's real workout history. Do not
-  change the storage keys (`pf-liftlog-v2`, store `pf-workouts-v2`, key `shared-workout-database`)
+- **Data safety.** The live cloud document holds the user's real workout history (R2 bucket `pf-workouts-v2` on
+  Cloudflare once migrated; Netlify Blobs store `pf-workouts-v2` before). Do not change the storage keys
+  (`pf-liftlog-v2`, bucket/store `pf-workouts-v2`, key `shared-workout-database`, binding `LIFT_LOG_DATA`)
   or the meaning of existing fields. New fields must be optional, with old data still loading.
-  Any change that needs a migration: describe it and ask first. Never write to the live `/api/sync`
-  from tests or scripts. Before a risky change, ask the user to Export JSON from Settings.
+  Any change that needs a migration: describe it and ask first. Never write to the live `/api/sync` (either host)
+  from tests or scripts. Never put the sync code in the repo. Before a risky change, ask the user to Export JSON from Settings.
 - Adding a script: add it to `public/index.html` in the right order, add it to `PRECACHE` in
   `public/sw.js`, and bump `CACHE`. `tests/site.test.mjs` checks this.
 - Run `npm test` and `npm run format:check` before calling work done. Add tests for new logic.
-- Keep it deployable on Netlify with no build command.
+- Keep it deployable on Cloudflare Pages with no build command (output `public`, functions in `functions/`).
 - Git: branch `master` (the user prefers it over `main`), remote `origin` →
-  https://github.com/nickweseman/lift_log (PUBLIC repo). Pushing is free (it does not deploy), so commit and
-  push finished, tested work. Deploy ONLY when the user says "push and deploy" (see Deploy).
+  https://github.com/nickweseman/lift_log (PUBLIC repo). Once the Cloudflare project exists, a push to `master`
+  DEPLOYS to production: push only finished, tested work, and only when the user says "push and deploy" (see Deploy).
+  Until the Pages project is created, pushing does not deploy anything.
 - `lift-log-*.json` are the user's JSON backups, committed by their choice. The notes in them are personal:
   never quote them outside this repo, and never edit them.
-- Anyone with the site URL can read and write the data (no auth; see README). Do not add personal
-  data to the repo, and do not publish the site URL.
+- On Cloudflare, `/api/sync` needs the sync code; the old Netlify site is still open to anyone with its URL.
+  Do not add personal data to the repo, and do not publish the site URL or the custom domain.
 
 ## Environment
 - Windows 11. Node.js 26 LTS (installed 2026-12-10 via winget at `C:\Program Files\nodejs`). npm.
-- Netlify CLI 27, global (`C:\Users\nickw\AppData\Roaming\npm`). Logged in and linked (`.netlify/state.json`,
-  git-ignored) to site `glittery-muffin-2af2b5` (id `0563f728-e14b-4ccb-8b56-430a218a3565`), the live
-  site holding the data. Never run `netlify init` or create a site. The account's other site,
-  `sunny-macaron-03e256`, is retired (the user confirmed it is unused): ignore it.
+- Netlify CLI 27, global (`C:\Users\nickw\AppData\Roaming\npm`), logged in and linked to the OLD site (see Deploy →
+  Netlify). Read-only use is fine (`netlify blobs:list` / `blobs:get`); nothing that writes.
+- Cloudflare: no CLI login is set up in this repo. `npx wrangler login` is the user's step (browser sign-in), needed
+  only for `scripts/copy-netlify-backups-to-r2.ps1` or `wrangler r2 object get --remote`.
 - If `node` or `netlify` is not found in an already-open shell, prefix PATH: Git Bash
   `export PATH="/c/Program Files/nodejs:/c/Users/nickw/AppData/Roaming/npm:$PATH"`; PowerShell
   `$env:Path = "C:\Program Files\nodejs;C:\Users\nickw\AppData\Roaming\npm;$env:Path"`.
 - `npm install`; `npm test` (node:test, no browser needed); `npm run format` / `npm run format:check` (Prettier).
+- Local Cloudflare stack (site + function + local R2, real Workers runtime): `npm run dev:cf` → http://localhost:8788,
+  sync code `local-dev-sync-code-123456` (local only), data in `.wrangler/state` (git-ignored). Uses
+  `npx wrangler@4`. Stop it by its process: the `workerd` child can outlive the shell and keep the port.
 - Local preview without cloud sync: `python -m http.server 8000 --directory public`, then open
   http://localhost:8000 (`/api/sync` 404s, so the app shows "Offline · saved on this device"; data stays in that
-  browser's localStorage). Full local stack with functions would need `npx netlify-cli dev` (not set up).
+  browser's localStorage).
+- The in-app test browser refuses service workers on localhost; check offline behavior on a real deploy.
 - Shells: Claude Code runs Git Bash (forward slashes; `&&` works). Windows PowerShell 5.1 has no `&&`; use `;`.
 - `.venv/` is a leftover PyCharm interpreter; the project has no Python code.
 
 ## Deploy
-The Netlify site is linked to the GitHub repo, but **continuous deployment is stopped** (the user's choice,
-2026-12-10): pushes to `master` do NOT deploy. Production deploys happen only from the CLI.
+### Cloudflare Pages (the host once the migration is done)
+Pages project (legacy Pages flow, Git integration with this repo): production branch `master`, framework None,
+build command EMPTY, build output directory `public`, root directory `/`. Production-only settings: R2 binding
+`LIFT_LOG_DATA` → bucket `pf-workouts-v2`; secret `SYNC_TOKEN`. Preview environment has NO binding and NO secret
+(preview deploys answer 503 and cannot touch the data). Custom domain attached in the project (name: see the user).
+Free plan: 500 builds/month; no deploy credits to save.
 
 When the user says **"push and deploy"**:
 1. `npm test` and `npm run format:check` pass, and the work is committed.
-2. `git push` (so GitHub matches what goes live).
-3. `npm run deploy` (runs the tests again, then `netlify deploy --prod` to `glittery-muffin-2af2b5`).
-4. Report the deploy URL and state; ask the user to check the app (Settings → Sync now).
-Never run `npm run deploy` otherwise. `npm run deploy:preview` (a draft) only when the user asks for a preview.
+2. `git push` → Cloudflare builds and deploys `master` (Workers & Pages → the project → Deployments).
+3. Ask the user to check the app (Settings → Sync now shows "Synced").
+Rollback: Pages → Deployments → an older deployment → ⋯ → Rollback (code only; R2 data unaffected).
+Data stays in R2 across deploys. The bucket is private (no public access).
 
-Why: the account is on Netlify's CREDIT-BASED Free plan (user confirmed 2026-12-10): 300 credits/month,
-15 per production deploy (about 20/month), and running out pauses ALL the user's sites. Bandwidth and
-request credits are trivial. Previews, branch deploys, failed deploys and rollbacks are free.
-Batch site changes into one deploy. Used so far in December 2026: 5 production deploys, about 75 of the 300 credits. (A `[build] ignore` git-diff rule was tried for Git deploys
-and did NOT skip on Netlify. It was removed; the cause, probably a shallow clone, was never confirmed.)
-
-Build: there is no build command. `netlify.toml` sets publish `public`, functions `netlify/functions`,
-and `/api/sync` → the `sync` function. Netlify bundles `@netlify/blobs` from `node_modules`.
-Blobs belong to the site, so every deploy (production, draft, preview) reads and writes the SAME live data.
-Drafts (`https://<id>--glittery-muffin-2af2b5.netlify.app`) are behind Netlify login: anonymous requests
-get 401, so the user checks them in their own browser.
-Rollback: Netlify → Deploys → pick an older deploy → Publish deploy (free; code only; data unaffected).
+### Netlify (old host, fallback until retired; do not use without the user's say-so)
+Continuous deployment stopped (2026-12-10). Production deploys only from the CLI: `npm run netlify:deploy`
+(15 of 300 monthly credits each; 5 used in December 2026; running out pauses ALL the user's Netlify sites).
+`npm run netlify:deploy:preview` makes a free draft behind Netlify login. Netlify CLI 27 is logged in and linked
+(`.netlify/state.json`) to site `glittery-muffin-2af2b5` (id `0563f728-e14b-4ccb-8b56-430a218a3565`).
+Never run `netlify init` or create a site. `sunny-macaron-03e256` is retired: ignore it.
+Every Netlify deploy (production or draft) uses the same Netlify Blobs data.
 
 ## Decided: do not raise again
 The user considered and REJECTED these (2026-12-10). Don't propose them or build toward them:
 - Fixing two-device overwrites. Sync stays whole-document last write wins.
-- A passphrase or any auth. The site stays open to anyone with the URL, as the README says.
+- Accounts, logins or Cloudflare Access. (Changed 2026-12-19: the user ASKED for one shared sync code on
+  `/api/sync` for the Cloudflare host; that is built. Nothing beyond it.)
 
 ## Open items
 - History only grows. At about 100 KB/month the 5 MB ceiling is roughly four years away. Settings shows the size

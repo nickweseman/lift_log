@@ -74,7 +74,7 @@ function savedToday() {
 // Shown on Today while the cloud refuses saves, so it is never mistaken for a short offline spell.
 function syncWarning() {
   if (!refused) return '';
-  return `<div class="card syncwarn"><b>Not syncing to the cloud</b><p class="desc">${refused === 413 ? 'Your data is over the 5 MB cloud limit.' : `The cloud refused the save (error ${refused}).`} Everything is still saved on this phone. Export JSON from Settings as a backup.</p></div>`;
+  return `<div class="card syncwarn"><b>Not syncing to the cloud</b><p class="desc">${refused === 413 ? 'Your data is over the 5 MB cloud limit.' : refused === 401 ? 'The sync code is missing or wrong: enter it in Settings.' : `The cloud refused the save (error ${refused}).`} Everything is still saved on this phone. Export JSON from Settings as a backup.</p></div>`;
 }
 
 function home() {
