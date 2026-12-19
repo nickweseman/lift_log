@@ -19,7 +19,8 @@ Export → Import data move and its checks, and what was verified locally.
 - The user's daily export automation switches to the custom domain (and sends the sync code header) only after
   the user verifies the import. Do not change that automation.
 - The first Cloudflare deploy ships `master` as it is, which includes two changes never deployed on Netlify:
-  98bc6ee (unticking Track order leaves the FIRST rotation) and 814ef86 (weight/rep-based Progress chart setting).
+  98bc6ee (unticking Track order leaves the FIRST rotation) and 814ef86 (weight/rep-based Progress chart setting). The user
+  approved shipping them (2026-12-19).
 
 The work goes in phases; do one phase at a time and stop for the user's check.
 
