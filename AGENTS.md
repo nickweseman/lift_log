@@ -15,11 +15,11 @@ Export → Import data move and its checks, and what was verified locally.
   Chest & Abs, synced to R2, 112 KB; a request without the code gets 401. R2 daily backups start fresh from
   cutover (the user skipped copying the old ones; Netlify still holds backups 2026-12-10..19, and a local copy is
   in the git-ignored `migration-backups/` on the user's PC).
-- Still to do by the user (not confirmed done as of the end of 2026-12-19): reinstall the phone home-screen app
-  from the custom domain (enter the code inside it; iPhone home-screen apps have storage separate from Safari),
-  check offline open there, and switch the daily export automation to the custom domain + header
-  `Authorization: Bearer <sync code>` (only after import verification, which is done). Retire Netlify only when
-  the user says (checklist at the end of docs/cloudflare-migration.md).
+- Done by the user (confirmed 2026-12-19): phone home-screen app reinstalled from the custom domain with the sync
+  code (this also confirms the 0998b0f cache fix on the phone), and the daily export automation switched to the
+  custom domain with the `Authorization: Bearer <sync code>` header.
+- Open, by the user's choice: retiring Netlify. The user will say when; until then leave it untouched (checklist
+  at the end of docs/cloudflare-migration.md).
 
 ### Session log 2026-12-19 (all pushed to `master`, so all deployed on Cloudflare; last commit 0998b0f)
 - e0a84f0: the migration code: Pages Function `functions/api/sync.js`, R2 adapter, sync-code check
@@ -34,7 +34,7 @@ Export → Import data move and its checks, and what was verified locally.
   fails when stale, and install fetches with `cache: 'reload'`. Analysis given to the user: the app is network-first,
   so stale UI needs a failed/slow (>2.5 s) fetch or an app resumed from the background; the "re-enter the code"
   prompt was most likely the old UI (which always showed an empty field even with a code saved), unless it was an
-  iPhone home-screen app, whose storage is separate from Safari. Not yet confirmed on the user's phone.
+  iPhone home-screen app, whose storage is separate from Safari. The user then reinstalled the phone app; done.
 - The public hostname is "the custom domain". NEVER write it (or the `*.pages.dev` name) in this repo: the repo
   is public (the user's rule, 2026-12-19). The user knows it.
 - Netlify site `glittery-muffin-2af2b5` stays live and UNTOUCHED as the fallback until the user says to retire

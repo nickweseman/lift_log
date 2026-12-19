@@ -29,7 +29,8 @@ Done by the user: sync code made; bucket created (Standard, public access off); 
 start at cutover; old ones stay on Netlify and in the git-ignored `migration-backups/`); Pages project `lift-log`
 created via the legacy Pages flow (first deploy 68853a8); binding and secret added and redeployed; `/api/sync`
 without the code → 401; custom domain active. Import on the custom domain: 65 sessions, latest Dec 19 Chest & Abs,
-synced to R2, 112 KB. Remaining: steps 8 (phone), 9 (automation) and 10 (Netlify retirement, when the user says).
+synced to R2, 112 KB. Steps 8 (phone) and 9 (automation) done by the user the same day. Remaining: step 10
+(Netlify retirement), waiting on the user's say-so.
 Later the same day: Settings sync-code screen reworked (5561499) and the service-worker cache name made a hash of
 the cached files (0998b0f) after a phone kept showing the old Settings. Any change to `public/` now needs
 `npm run sw:stamp` (a test enforces it).
