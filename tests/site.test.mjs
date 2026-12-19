@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { ROOT, PUBLIC, scriptOrder } from './helpers/load-app.mjs';
+import { expectedCache, currentCache } from '../scripts/sw-stamp.mjs';
 
 const read = (...p) => readFileSync(path.join(...p), 'utf8');
 const precache = () => {
@@ -75,4 +76,12 @@ test('netlify.toml is well-formed: every line is blank, a comment, a [table], or
       `missing ${table}`,
     );
   }
+});
+
+test('sw.js CACHE matches the precached files (run `npm run sw:stamp` after changing public/)', () => {
+  assert.equal(
+    currentCache(),
+    expectedCache(),
+    'A precached file changed but the service worker cache name did not: run `npm run sw:stamp`.',
+  );
 });

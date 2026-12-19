@@ -58,8 +58,8 @@ Everything below was DEPLOYED on Netlify: the last Netlify production deploy (20
     it has seen the cloud (`pf-liftlog-v2:needs-pull`, then `adoptLocal()`); `cleanState()` validates all incoming data
     and rejects unsafe ids; a refused save shows "NOT SYNCED" (Settings also shows the data size); a pull answer
     that raced a local edit is ignored; uploads are coalesced (1 s) and sent at once on hide.
-  - Speed: History paged by 30; the service worker uses the cache after 2.5 s on a weak network (cache
-    `pf-lift-log-v13-static`).
+  - Speed: History paged by 30; the service worker uses the cache after 2.5 s on a weak network (cache name =
+    `pf-lift-log-<hash of the precached files>`, see Working rules).
   - An adversarial review (2026-12-10) found data-loss, crash and XSS bugs; all were fixed with tests
     (`tests/break-it.test.mjs`, `tests/sync-speed.test.mjs`). Known, not fixed: right after a deploy, a weak
     connection can load some files new and some cached, until the next open.
@@ -130,8 +130,11 @@ Everything below was DEPLOYED on Netlify: the last Netlify production deploy (20
   or the meaning of existing fields. New fields must be optional, with old data still loading.
   Any change that needs a migration: describe it and ask first. Never write to the live `/api/sync` (either host)
   from tests or scripts. Never put the sync code in the repo. Before a risky change, ask the user to Export JSON from Settings.
+- After changing ANY file in `public/`: `npm run sw:stamp`. It sets `CACHE` in `public/sw.js` to a hash of every
+  precached file (`scripts/sw-stamp.mjs`), so phones install the new files and drop old caches;
+  `tests/site.test.mjs` fails when it is stale. (5561499 shipped without a bump; fixed and guarded 2026-12-19.)
 - Adding a script: add it to `public/index.html` in the right order, add it to `PRECACHE` in
-  `public/sw.js`, and bump `CACHE`. `tests/site.test.mjs` checks this.
+  `public/sw.js`, then `npm run sw:stamp`. `tests/site.test.mjs` checks this.
 - Run `npm test` and `npm run format:check` before calling work done. Add tests for new logic.
 - Keep it deployable on Cloudflare Pages with no build command (output `public`, functions in `functions/`).
 - Git: branch `master` (the user prefers it over `main`), remote `origin` →

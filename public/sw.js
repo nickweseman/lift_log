@@ -1,8 +1,10 @@
 // Service worker: lets the app open offline.
 // Network first; on success the response is cached, and when offline the cached copy is served.
 // /api/ requests (cloud sync) are never cached.
-// Bump CACHE whenever PRECACHE changes so old caches are deleted on activate.
-const CACHE = 'pf-lift-log-v13-static';
+// CACHE is a hash of every precached file (scripts/sw-stamp.mjs): after changing ANY file in public/, run
+// `npm run sw:stamp`. A new name makes the browser install a fresh copy of every file and delete the old
+// caches on activate. tests/site.test.mjs fails when it is out of date.
+const CACHE = 'pf-lift-log-cafdccdffd8d';
 const PRECACHE = [
   './',
   './index.html',
@@ -26,7 +28,12 @@ const PRECACHE = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)));
+  // cache: 'reload' skips the browser's HTTP cache, so a new CACHE is filled with the new files.
+  e.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' })))),
+  );
   self.skipWaiting();
 });
 
