@@ -17,6 +17,10 @@ function go(p) {
   adding = false;
   editingExercise = null;
   editingSession = null;
+  if (p === 'settings') {
+    codeEntryOpen = false; // Settings opens on the saved-code view, with no old message
+    codeMsg = null;
+  }
   render();
   window.scrollTo(0, 0);
 }

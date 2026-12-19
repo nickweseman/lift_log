@@ -43,18 +43,111 @@ function sizeLine() {
 }
 
 function settings() {
-  return `<div class="section">Automatic cloud sync</div><div class="card"><b id="cloudStatus">${esc(cloudStatus)}</b>${sizeLine()}<p class="desc">The app automatically saves each change to the cloud, including every set marked DONE. Pull down from the top of the app to force a sync, or tap below.</p><button class="btn full" onclick="manualSync()">↻ Sync now</button><div class="line"></div><label class="tiny" for="syncCode">Sync code (${syncCode() ? 'set on this device' : 'not set on this device'})</label><div class="actions"><input id="syncCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your sync code"><button class="btn subtle" onclick="saveSyncCode()">Save code</button></div><p class="tiny">No account. Each device needs the sync code once; it stays on the device and is not part of Export JSON. All devices with the code share one workout database.</p></div><div class="section">Backup and restore</div><div class="card"><div class="actions"><button class="btn subtle" onclick="exportJSON()">Export JSON</button><button class="btn subtle" onclick="$('import').click()">Import JSON</button></div><input id="import" class="hide" type="file" accept=".json,application/json" onchange="importJSON(this.files[0])"><div class="line"></div><button class="btn danger full" onclick="reset()">Reset local data</button></div>`;
+  return `<div class="section">Automatic cloud sync</div><div class="card"><b id="cloudStatus">${esc(cloudStatus)}</b>${sizeLine()}<p class="desc">The app automatically saves each change to the cloud, including every set marked DONE. Pull down from the top of the app to force a sync, or tap below.</p><button class="btn full" onclick="manualSync()">↻ Sync now</button><div class="line"></div>${syncCodeSection()}<p class="tiny">No account. Each device needs the sync code once; it stays on the device and is not part of Export JSON. All devices with the code share one workout database.</p></div><div class="section">Backup and restore</div><div class="card"><div class="actions"><button class="btn subtle" onclick="exportJSON()">Export JSON</button><button class="btn subtle" onclick="$('import').click()">Import JSON</button></div><input id="import" class="hide" type="file" accept=".json,application/json" onchange="importJSON(this.files[0])"><div class="line"></div><button class="btn danger full" onclick="reset()">Reset local data</button></div>`;
 }
 
-// Stores the sync code typed in Settings (empty = forget it), then syncs with it at once.
-function saveSyncCode() {
+// ---- Sync code (Settings) ----
+// Saved state: a masked indicator (last 2 characters only), the last sync time, Replace / Remove.
+// Entry state (no code yet, or Replace tapped): the password field. A new code is checked against the server
+// BEFORE it is stored, so a wrong code never replaces a working one. The code is never put in the page
+// except as typed into the field.
+let codeEntryOpen = false,
+  codeChecking = false,
+  codeMsg = null; // {ok: boolean, text} shown under the sync code until Settings is opened again
+
+const clockTime = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+function syncCodeSection() {
+  const code = syncCode(),
+    msg = `<p id="syncCodeMsg" class="tiny ${codeMsg && !codeMsg.ok ? 'sizewarn' : 'codeok'}" role="status">${esc(codeMsg?.text || '')}</p>`;
+  if (code && !codeEntryOpen)
+    return `<div class="fieldlabel">Sync code</div><div class="codesaved"><b>✓ Sync code saved on this device</b><span class="codemask" aria-label="code ending in ${esc(code.slice(-2))}">••••••${esc(code.slice(-2))}</span></div><p class="tiny">${lastSyncAt ? 'Last successful sync: ' + clockTime(lastSyncAt) : 'No successful sync since the app opened'}</p>${msg}<div class="actions"><button class="btn subtle" onclick="replaceSyncCode()">Replace code</button><button class="btn subtle" onclick="removeSyncCode()">Remove code</button></div>`;
+  return `<label class="fieldlabel" for="syncCode">${code ? 'New sync code' : 'Sync code (not set on this device)'}</label><input class="field" id="syncCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your sync code">${msg}<div class="actions"><button class="btn subtle" id="saveCodeBtn" onclick="saveSyncCode()">Save code</button>${code ? '<button class="btn subtle" onclick="cancelSyncCode()">Cancel</button>' : ''}</div>${code ? '<p class="tiny">The saved code stays in use until the new one is accepted.</p>' : ''}`;
+}
+
+// Updates the message in place (no re-render, so a typed code stays in the field to fix it).
+function setCodeMsg(ok, text) {
+  codeMsg = { ok, text };
+  const el = $('syncCodeMsg');
+  if (el) {
+    el.textContent = text;
+    el.className = 'tiny ' + (ok ? 'codeok' : 'sizewarn');
+  }
+}
+
+function setCodeChecking(value) {
+  codeChecking = value;
+  const b = $('saveCodeBtn');
+  if (b) {
+    b.disabled = value;
+    b.textContent = value ? 'Checking…' : 'Save code';
+  }
+}
+
+// Checks the typed code with one authenticated GET /api/sync; stores it only if the server accepts it.
+async function saveSyncCode() {
+  if (codeChecking) return;
   const code = ($('syncCode')?.value || '').trim();
-  if (code) localStorage.setItem(SYNC_CODE_KEY, code);
-  else localStorage.removeItem(SYNC_CODE_KEY);
-  refused = null;
-  toast(code ? 'Sync code saved' : 'Sync code removed');
+  if (!code) return setCodeMsg(false, 'Enter the sync code first.');
+  const had = !!syncCode();
+  setCodeChecking(true);
+  setCodeMsg(true, 'Checking the code with the server…');
+  let status = 0;
+  try {
+    status = (
+      await fetch('/api/sync', { headers: { Authorization: 'Bearer ' + code }, cache: 'no-store' })
+    ).status;
+  } catch {}
+  setCodeChecking(false);
+  if (status === 200) {
+    localStorage.setItem(SYNC_CODE_KEY, code);
+    codeEntryOpen = false;
+    refused = null;
+    codeMsg = { ok: true, text: 'Code accepted · syncing…' };
+    render();
+    await pull(true);
+    codeMsg = cloudStatus.startsWith('Synced')
+      ? { ok: true, text: 'Code accepted · synced ' + clockTime(lastSyncAt) }
+      : { ok: false, text: 'Code accepted, but the sync did not finish: ' + cloudStatus };
+    if (page === 'settings') render();
+    return;
+  }
+  const after = had ? ' Your saved code is unchanged.' : ' Nothing was saved.';
+  setCodeMsg(
+    false,
+    (status === 401
+      ? 'Server rejected this code. Check for stray spaces or a missing character.'
+      : status
+        ? `Could not check the code (server error ${status}).`
+        : 'Could not reach the server to check the code (offline?).') + after,
+  );
+}
+
+function replaceSyncCode() {
+  codeEntryOpen = true;
+  codeMsg = null;
   render();
-  pull(false);
+  $('syncCode')?.focus();
+}
+
+function cancelSyncCode() {
+  codeEntryOpen = false;
+  codeMsg = null;
+  render();
+}
+
+function removeSyncCode() {
+  if (
+    !confirm(
+      'Remove the sync code from this device? It stops syncing until a code is entered again. Your workouts stay on this device.',
+    )
+  )
+    return;
+  localStorage.removeItem(SYNC_CODE_KEY);
+  codeEntryOpen = false;
+  codeMsg = { ok: true, text: 'Sync code removed from this device.' };
+  render();
+  pull(true);
 }
 
 function exportJSON() {

@@ -113,6 +113,11 @@ Everything below was DEPLOYED on Netlify: the last Netlify production deploy (20
 - Every `/api/sync` request sends `Authorization: Bearer <sync code>` when the device has one (localStorage
   `pf-liftlog-v2:sync-code`, entered in Settings; never part of the data or Export JSON). A 401 shows
   "NOT SYNCED · enter the sync code in Settings"; a blank device uploads nothing until a pull succeeds.
+- Settings → Sync code (`syncCodeSection()` in `ui-history-settings.js`): with a code saved it shows a saved state
+  (masked `••••••` + last 2 characters, last successful sync time, Replace code / Remove code with a confirm); the
+  entry field only shows when no code is saved or after Replace. Save code first checks the typed code with one
+  GET `/api/sync` and stores it only on 200, so a wrong code never replaces a working one; the result (accepted
+  and synced, rejected, offline, server error) shows inline in `#syncCodeMsg`. The full code is never rendered.
 - `pull()` runs on start, tab focus, reconnect and pull-down; it replaces local `state` with the cloud
   copy whenever there are no unsynced local changes. Whole-document last write wins.
 - Screen state is in globals: `page`, `selected`, `adding`, `editingExercise`, `editingSession`, `editingPlates`.

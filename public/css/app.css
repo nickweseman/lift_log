@@ -786,3 +786,22 @@ body.modal-open {
 .sizewarn {
   color: #f2c063;
 }
+.codesaved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.codesaved b,
+.codeok {
+  color: var(--lime);
+}
+.codemask {
+  font-family: ui-monospace, Consolas, monospace;
+  letter-spacing: 2px;
+  color: var(--muted);
+}
+#syncCodeMsg:empty {
+  display: none;
+}

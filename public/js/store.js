@@ -154,6 +154,7 @@ const PUSH_DELAY = 1000;
 let page = 'today',
   selected = null,
   cloudStatus = 'Connecting…',
+  lastSyncAt = null, // time of the last successful sync since the app opened (shown in Settings)
   syncTimer = null,
   syncing = false,
   dirty = localStorage.getItem(UNSYNCED_KEY) === '1',
@@ -300,7 +301,8 @@ async function pull(automatic = false) {
       render();
     }
     cloudStatus =
-      'Synced · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      'Synced · ' +
+      (lastSyncAt = new Date()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     if (!automatic) toast('Cloud sync complete');
   } catch (e) {
     if (e?.status === 401) {
@@ -337,7 +339,8 @@ async function push(force = false) {
     if (version === revision) setDirty(false);
     refused = null;
     cloudStatus =
-      'Synced · ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      'Synced · ' +
+      (lastSyncAt = new Date()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   } catch (e) {
     setDirty(true);
     const status = e?.status >= 400 && e.status < 500 ? e.status : null;

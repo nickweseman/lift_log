@@ -54,37 +54,148 @@ test('a 401 on save is shown as a refusal that names the sync code', async () =>
   assert.match(app.el('view').innerHTML, /sync code is missing or wrong/);
 });
 
-test('Settings: saving a code stores it in its own key and syncs with it at once', async () => {
-  let cloud = null;
+// ---- Settings: sync code states ----
+
+const GOOD = 'good-code-1234567890ab';
+/** A cloud that accepts only `accepted` (null = accept anything) and records uploads. */
+function cloudApp({ storage = {}, accepted = GOOD, offline = false, confirm } = {}) {
+  const cloud = { data: null };
   const app = loadApp({
+    storage,
+    confirm,
     fetch: async (url, init) => {
-      if (init.headers?.Authorization !== 'Bearer new-code-1234567890')
-        return new Response('{}', { status: 401 });
-      if (init.method === 'POST') cloud = JSON.parse(init.body).data;
-      return new Response(JSON.stringify(init.method === 'POST' ? { ok: true } : { data: null }));
+      if (offline) throw new TypeError('network');
+      if (accepted && init.headers?.Authorization !== 'Bearer ' + accepted)
+        return new Response('{"error":"Sync code required"}', { status: 401 });
+      if (init.method === 'POST') cloud.data = JSON.parse(init.body).data;
+      return new Response(JSON.stringify(init.method === 'POST' ? { ok: true } : cloud));
     },
   });
-  await settle();
-  app.run(`go('settings')`);
-  assert.match(app.el('view').innerHTML, /id="syncCode"[^>]*type="password"/);
-  assert.match(app.el('view').innerHTML, /not set on this device/);
-  app.el('syncCode').value = '  new-code-1234567890  ';
+  return { app, cloud };
+}
+const view = (app) => app.el('view').innerHTML;
+async function typeAndSave(app, text) {
+  app.el('syncCode').value = text;
   app.run('saveSyncCode()');
   await settle();
-  assert.equal(app.storage.get(CODE_KEY), 'new-code-1234567890');
-  assert.match(app.run('cloudStatus'), /^Synced/);
-  assert.ok(cloud, 'the empty cloud got this device’s data');
+}
+
+test('no code saved: the entry field, Save code, and "not set on this device"', async () => {
+  const { app } = cloudApp();
+  await settle();
   app.run(`go('settings')`);
-  assert.match(app.el('view').innerHTML, /set on this device/);
-  // The code is never part of the workout data or an export.
-  assert.doesNotMatch(JSON.stringify(cloud), /new-code/);
+  assert.match(view(app), /id="syncCode"[^>]*type="password"/);
+  assert.match(view(app), /not set on this device/);
+  assert.match(view(app), /saveSyncCode\(\)/);
+  assert.doesNotMatch(view(app), /Replace code|Remove code|cancelSyncCode/);
 });
 
-test('Settings: saving an empty code removes it', async () => {
-  const app = loadApp({ storage: { [CODE_KEY]: 'x-code-1234567890123' } });
+test('code saved: a saved state with a masked code, last sync time, Replace and Remove; no field', async () => {
+  const { app } = cloudApp({ storage: { [CODE_KEY]: GOOD } });
   await settle();
   app.run(`go('settings')`);
-  app.el('syncCode').value = '';
-  app.run('saveSyncCode()');
+  const html = view(app);
+  assert.match(html, /Sync code saved on this device/);
+  assert.match(html, /••••••ab/);
+  assert.match(html, /Last successful sync: /);
+  assert.match(html, /replaceSyncCode\(\)/);
+  assert.match(html, /removeSyncCode\(\)/);
+  assert.doesNotMatch(html, /id="syncCode"/);
+  assert.ok(!html.includes(GOOD), 'the full code never appears in the page');
+  assert.ok(!html.includes(GOOD.slice(0, -2)), 'only the last 2 characters are shown');
+});
+
+test('Save: a good code is checked first, then stored, synced, and confirmed inline', async () => {
+  const { app, cloud } = cloudApp();
+  await settle();
+  app.run(`go('settings')`);
+  const before = app.requests.length;
+  await typeAndSave(app, '  ' + GOOD + '  ');
+  const check = app.requests[before];
+  assert.equal(check.method, undefined, 'the check is a plain GET');
+  assert.equal(check.headers.Authorization, 'Bearer ' + GOOD);
+  assert.equal(app.storage.get(CODE_KEY), GOOD);
+  assert.match(app.run('cloudStatus'), /^Synced/);
+  assert.match(view(app), /Code accepted · synced /);
+  assert.match(view(app), /Sync code saved on this device/);
+  assert.doesNotMatch(view(app), /id="syncCode"/);
+  assert.ok(cloud.data, 'the empty cloud got this device’s data');
+  assert.doesNotMatch(JSON.stringify(cloud.data), /good-code/); // never in the data or an export
+});
+
+test('Save: a rejected code is not stored, says so inline, and leaves the typed text to fix', async () => {
+  const { app } = cloudApp();
+  await settle();
+  app.run(`go('settings')`);
+  await typeAndSave(app, 'wrong-code-123456789');
   assert.equal(app.storage.has(CODE_KEY), false);
+  assert.match(
+    app.el('syncCodeMsg').textContent,
+    /Server rejected this code.*stray spaces.*Nothing was saved/,
+  );
+  assert.match(app.el('syncCodeMsg').className, /sizewarn/);
+  assert.equal(app.el('syncCode').value, 'wrong-code-123456789');
+  assert.equal(app.el('saveCodeBtn').textContent, 'Save code');
+  assert.equal(app.el('saveCodeBtn').disabled, false);
+});
+
+test('Replace: a wrong new code never overwrites the working saved code', async () => {
+  const { app } = cloudApp({ storage: { [CODE_KEY]: GOOD } });
+  await settle();
+  app.run(`go('settings')`);
+  app.run('replaceSyncCode()');
+  assert.match(view(app), /id="syncCode"/);
+  assert.match(view(app), /cancelSyncCode\(\)/);
+  assert.match(view(app), /stays in use until the new one is accepted/);
+  await typeAndSave(app, 'typo-code-1234567890');
+  assert.equal(app.storage.get(CODE_KEY), GOOD);
+  assert.match(app.el('syncCodeMsg').textContent, /Server rejected.*Your saved code is unchanged/);
+  app.run('cancelSyncCode()');
+  assert.match(view(app), /Sync code saved on this device/);
+});
+
+test('Replace: an accepted new code replaces the old one', async () => {
+  const NEW = 'brand-new-code-12345XY';
+  const { app } = cloudApp({ storage: { [CODE_KEY]: GOOD }, accepted: null });
+  await settle();
+  app.run(`go('settings')`);
+  app.run('replaceSyncCode()');
+  await typeAndSave(app, NEW);
+  assert.equal(app.storage.get(CODE_KEY), NEW);
+  assert.match(view(app), /••••••XY/);
+});
+
+test('Save while offline: nothing stored, and the message says the server could not be reached', async () => {
+  const { app } = cloudApp({ offline: true });
+  await settle();
+  app.run(`go('settings')`);
+  await typeAndSave(app, GOOD);
+  assert.equal(app.storage.has(CODE_KEY), false);
+  assert.match(app.el('syncCodeMsg').textContent, /Could not reach the server.*Nothing was saved/);
+});
+
+test('Save with an empty field asks for the code and sends nothing', async () => {
+  const { app } = cloudApp();
+  await settle();
+  app.run(`go('settings')`);
+  const before = app.requests.length;
+  await typeAndSave(app, '   ');
+  assert.equal(app.requests.length, before);
+  assert.match(app.el('syncCodeMsg').textContent, /Enter the sync code first/);
+});
+
+test('Remove code asks first; Cancel keeps it, OK removes it and shows the entry field', async () => {
+  let answer = false;
+  const { app } = cloudApp({ storage: { [CODE_KEY]: GOOD }, confirm: () => answer });
+  await settle();
+  app.run(`go('settings')`);
+  app.run('removeSyncCode()');
+  assert.equal(app.storage.get(CODE_KEY), GOOD);
+  answer = true;
+  app.run('removeSyncCode()');
+  await settle();
+  assert.equal(app.storage.has(CODE_KEY), false);
+  assert.match(view(app), /Sync code removed from this device/);
+  assert.match(view(app), /not set on this device/);
+  assert.match(app.run('cloudStatus'), /enter the sync code in Settings/);
 });
