@@ -15,8 +15,26 @@ Export → Import data move and its checks, and what was verified locally.
   Chest & Abs, synced to R2, 112 KB; a request without the code gets 401. R2 daily backups start fresh from
   cutover (the user skipped copying the old ones; Netlify still holds backups 2026-12-10..19, and a local copy is
   in the git-ignored `migration-backups/` on the user's PC).
-- Still to do by the user: reinstall the phone home-screen app from the custom domain (enter the code inside it),
-  check offline open there, and switch the daily export automation to the custom domain + sync code header.
+- Still to do by the user (not confirmed done as of the end of 2026-12-19): reinstall the phone home-screen app
+  from the custom domain (enter the code inside it; iPhone home-screen apps have storage separate from Safari),
+  check offline open there, and switch the daily export automation to the custom domain + header
+  `Authorization: Bearer <sync code>` (only after import verification, which is done). Retire Netlify only when
+  the user says (checklist at the end of docs/cloudflare-migration.md).
+
+### Session log 2026-12-19 (all pushed to `master`, so all deployed on Cloudflare; last commit 0998b0f)
+- e0a84f0: the migration code: Pages Function `functions/api/sync.js`, R2 adapter, sync-code check
+  (`lib/sync-auth.mjs`), app sends the code + Settings entry, backup-copy script, runbook, docs. Verified locally
+  with `wrangler pages dev` + local R2 (401 without/with wrong code; import of the live data matched exactly).
+- 68853a8: `.gitattributes` (LF checkouts) so a fresh Windows clone passes `format:check`.
+- f23fad6, cb0fb1a: docs: user approved shipping master as-is; cutover verified (65 sessions, Dec 19 Chest & Abs).
+- 5561499: Settings sync-code UX (user request after cutover): saved state with masked code, Replace / Remove,
+  new codes checked against the server before they are stored, inline results. See "How the app works".
+- 0998b0f: bug the user hit: 5561499 changed precached files without bumping the service-worker CACHE, so a
+  device kept showing the old Settings. Now CACHE = hash of the precached files (`npm run sw:stamp`), a test
+  fails when stale, and install fetches with `cache: 'reload'`. Analysis given to the user: the app is network-first,
+  so stale UI needs a failed/slow (>2.5 s) fetch or an app resumed from the background; the "re-enter the code"
+  prompt was most likely the old UI (which always showed an empty field even with a code saved), unless it was an
+  iPhone home-screen app, whose storage is separate from Safari. Not yet confirmed on the user's phone.
 - The public hostname is "the custom domain". NEVER write it (or the `*.pages.dev` name) in this repo: the repo
   is public (the user's rule, 2026-12-19). The user knows it.
 - Netlify site `glittery-muffin-2af2b5` stays live and UNTOUCHED as the fallback until the user says to retire
@@ -64,12 +82,12 @@ Everything below was DEPLOYED on Netlify: the last Netlify production deploy (20
     (`tests/break-it.test.mjs`, `tests/sync-speed.test.mjs`). Known, not fixed: right after a deploy, a weak
     connection can load some files new and some cached, until the next open.
 
-### Waiting on the user (as of 2026-12-10)
+### Earlier notes (from 2026-12-10)
 - Done by the user: checked the deploy on the phone; set the machines of the two Knee Raises and Intermediate Scrunches.
 - Done by the user: "Chest press · Matrix Ultra" is NOT in the round robin (only used when the main machine is
   unavailable); the user turned off its Track order and FIRST rotation in the app.
-- Not deployed yet (goes out with the first Cloudflare deploy): in Edit exercise, unticking Track order now also
-  takes the exercise out of the FIRST rotation; and the per-exercise weight-based / rep-based Progress chart setting.
+- Deployed with the first Cloudflare deploy (2026-12-19): in Edit exercise, unticking Track order also takes the
+  exercise out of the FIRST rotation; and the per-exercise weight-based / rep-based Progress chart setting.
 - Migration (2026-12-19): the user chose R2 storage, a sync code on all `/api/sync` reads and writes, and keeping
   the hostname out of the repo. Dashboard steps and import done and verified the same day.
 - Choices made without an answer, so change them if the user says so: newly tracked exercises default to SECOND (like the

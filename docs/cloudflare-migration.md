@@ -30,6 +30,9 @@ start at cutover; old ones stay on Netlify and in the git-ignored `migration-bac
 created via the legacy Pages flow (first deploy 68853a8); binding and secret added and redeployed; `/api/sync`
 without the code → 401; custom domain active. Import on the custom domain: 65 sessions, latest Dec 19 Chest & Abs,
 synced to R2, 112 KB. Remaining: steps 8 (phone), 9 (automation) and 10 (Netlify retirement, when the user says).
+Later the same day: Settings sync-code screen reworked (5561499) and the service-worker cache name made a hash of
+the cached files (0998b0f) after a phone kept showing the old Settings. Any change to `public/` now needs
+`npm run sw:stamp` (a test enforces it).
 
 ## Checked before cutover (2026-12-19, on master, nothing deployed)
 - `npm test` (all tests, incl. `tests/sync-r2.test.mjs`, `tests/sync-code.test.mjs`) and `npm run format:check`

@@ -104,3 +104,5 @@ Turning it on for an exercise that already has history fills in each past sessio
 - **New address.** The app moves from Netlify to Cloudflare Pages at the custom domain. The data moves once with Export JSON (old site) → Import JSON (new site); the steps are in `docs/cloudflare-migration.md`. Reinstall the home-screen app from the new address.
 - **Sync code.** The cloud now refuses anyone without the shared code. Enter it once per device in Settings → Sync code. Without it the app works on the device only and says "enter the sync code in Settings".
 - Same data format, same daily backups (newest 30), same 5 MB limit. Settings now says "Automatic cloud sync" instead of naming Netlify.
+- **Sync code screen.** Once a code is saved, Settings shows "Sync code saved on this device" with only the last 2 characters, the last sync time, and Replace code / Remove code. A new code is checked with the server before it is saved, so a typo never replaces a working code.
+- **Updates show up reliably.** The offline cache is renamed automatically whenever the app's files change, so a phone loads the new version instead of an old cached one.
