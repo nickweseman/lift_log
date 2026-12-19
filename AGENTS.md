@@ -5,11 +5,18 @@ Static site in `public/` plus one Cloudflare Pages Function (`/api/sync`) that s
 database as one JSON blob in a Cloudflare R2 bucket. No framework, no build step, no accounts (a shared
 "sync code" protects `/api/sync`).
 
-## HOSTING MIGRATION IN PROGRESS (Netlify → Cloudflare Pages), as of 2026-12-19
+## HOSTING: MIGRATED to Cloudflare Pages on 2026-12-19 (Netlify kept as a frozen fallback)
 Read `docs/cloudflare-migration.md` first: what replaced each Netlify piece, the dashboard steps, the
 Export → Import data move and its checks, and what was verified locally.
-- Code is on `master` and pushed; NOTHING is deployed to Cloudflare yet, and DNS is untouched. The user does the
-  dashboard steps; then every push to `master` deploys (see Deploy).
+- LIVE on Cloudflare since 2026-12-19: Pages project `lift-log` (Git integration, production branch `master`; first
+  deploy 68853a8), R2 bucket `pf-workouts-v2` bound as `LIFT_LOG_DATA`, secret `SYNC_TOKEN` set, custom domain
+  active over HTTPS. Every push to `master` deploys (see Deploy).
+- Cutover verified by the user on the custom domain (2026-12-19): Import JSON gave 65 sessions, latest Dec 19
+  Chest & Abs, synced to R2, 112 KB; a request without the code gets 401. R2 daily backups start fresh from
+  cutover (the user skipped copying the old ones; Netlify still holds backups 2026-12-10..19, and a local copy is
+  in the git-ignored `migration-backups/` on the user's PC).
+- Still to do by the user: reinstall the phone home-screen app from the custom domain (enter the code inside it),
+  check offline open there, and switch the daily export automation to the custom domain + sync code header.
 - The public hostname is "the custom domain". NEVER write it (or the `*.pages.dev` name) in this repo: the repo
   is public (the user's rule, 2026-12-19). The user knows it.
 - Netlify site `glittery-muffin-2af2b5` stays live and UNTOUCHED as the fallback until the user says to retire
@@ -64,7 +71,7 @@ Everything below was DEPLOYED on Netlify: the last Netlify production deploy (20
 - Not deployed yet (goes out with the first Cloudflare deploy): in Edit exercise, unticking Track order now also
   takes the exercise out of the FIRST rotation; and the per-exercise weight-based / rep-based Progress chart setting.
 - Migration (2026-12-19): the user chose R2 storage, a sync code on all `/api/sync` reads and writes, and keeping
-  the hostname out of the repo. Waiting on the user's dashboard steps (docs/cloudflare-migration.md).
+  the hostname out of the repo. Dashboard steps and import done and verified the same day.
 - Choices made without an answer, so change them if the user says so: newly tracked exercises default to SECOND (like the
   chest presses), and the go-up cue resets reps to 8.
 - Next Phase 2 ideas offered but not chosen: warm-up sets worked out from the working weight, and a rest timer.
@@ -125,7 +132,6 @@ Everything below was DEPLOYED on Netlify: the last Netlify production deploy (20
 - Git: branch `master` (the user prefers it over `main`), remote `origin` →
   https://github.com/nickweseman/lift_log (PUBLIC repo). Once the Cloudflare project exists, a push to `master`
   DEPLOYS to production: push only finished, tested work, and only when the user says "push and deploy" (see Deploy).
-  Until the Pages project is created, pushing does not deploy anything.
 - `lift-log-*.json` are the user's JSON backups, committed by their choice. The notes in them are personal:
   never quote them outside this repo, and never edit them.
 - On Cloudflare, `/api/sync` needs the sync code; the old Netlify site is still open to anyone with its URL.

@@ -24,6 +24,13 @@ Origin-independent already: all URLs in the site are relative, manifest `start_u
 worker uses relative paths, and the localStorage keys (`pf-liftlog-v2`, `…:unsynced`, `…:needs-pull`; new
 `…:sync-code`) do not depend on the host. Export JSON contains only the workout data (never the sync code).
 
+## Cutover result (2026-12-19)
+Done by the user: sync code made; bucket created (Standard, public access off); backup copy SKIPPED (R2 backups
+start at cutover; old ones stay on Netlify and in the git-ignored `migration-backups/`); Pages project `lift-log`
+created via the legacy Pages flow (first deploy 68853a8); binding and secret added and redeployed; `/api/sync`
+without the code → 401; custom domain active. Import on the custom domain: 65 sessions, latest Dec 19 Chest & Abs,
+synced to R2, 112 KB. Remaining: steps 8 (phone), 9 (automation) and 10 (Netlify retirement, when the user says).
+
 ## Checked before cutover (2026-12-19, on master, nothing deployed)
 - `npm test` (all tests, incl. `tests/sync-r2.test.mjs`, `tests/sync-code.test.mjs`) and `npm run format:check`
   green, also from a fresh clone (`git clone` → `npm ci` → tests → `wrangler pages functions build`).
