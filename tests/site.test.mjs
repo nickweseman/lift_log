@@ -40,6 +40,21 @@ test('manifest icons exist', () => {
   for (const icon of manifest.icons) assert.ok(existsSync(path.join(PUBLIC, icon.src)), icon.src);
 });
 
+test('favicon and touch icons linked in index.html exist and are precached', () => {
+  const cached = new Set(precache().map((p) => p.replace(/^\.\//, '')));
+  const html = read(PUBLIC, 'index.html');
+  const icons = [...html.matchAll(/<link rel="(?:icon|apple-touch-icon)"[^>]*href="([^"]+)"/g)].map(
+    (m) => m[1],
+  );
+  assert.ok(icons.includes('favicon.ico'), 'index.html should link favicon.ico');
+  assert.ok(icons.includes('favicon.svg'), 'index.html should link favicon.svg');
+  assert.ok(icons.includes('icon.png'), 'index.html should link apple-touch-icon icon.png');
+  for (const f of icons) {
+    assert.ok(existsSync(path.join(PUBLIC, f)), f);
+    assert.ok(cached.has(f), `${f} missing from sw.js PRECACHE`);
+  }
+});
+
 test('Cloudflare Pages: /api/sync is served by functions/api/sync.js (route = file path)', async () => {
   assert.ok(existsSync(path.join(ROOT, 'functions/api/sync.js')));
   const mod = await import('../functions/api/sync.js');
