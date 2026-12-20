@@ -44,6 +44,7 @@ state = {
   category: 'Chest & Abs' | 'Back' | 'Shoulders & Legs' | 'Other' | null,  // today's body part
   session: Session,           // the workout in progress
   history: [SavedSession],    // finished workouts, NEWEST FIRST
+  gyms: [Gym],                // optional: per-gym general & equipment notes
 }
 ```
 
@@ -77,6 +78,7 @@ session = {
   sets:   { [exerciseId]: [SetRow] },      // created lazily by sets(id) when an exercise is opened
   notes:  { [exerciseId]: string },
   orders: { [exerciseId]: 'first' | 'second' | 'third' },   // order-tracked exercises only; missing = 'second'
+  sessionNote: string,                     // optional: overall note for the whole workout
   prCelebrated: {                          // optional; stops repeat PR/regression pop-ups
     [`${exerciseId}:${order or 'all'}`]: { weight: number, reps: number, warning: 'weight'|'reps'|null }
   }
@@ -96,7 +98,20 @@ session = {
 ### SavedSession (history entry)
 
 ```js
-{ id: uuid, date: ISOString, category, sets: { [exerciseId]: [SetRow /* all logged */] }, orders, notes }
+{ id: uuid, date: ISOString, category, sets: { [exerciseId]: [SetRow /* all logged */] }, orders, notes, sessionNote? }
+```
+
+### Gym (optional `state.gyms` entry)
+
+```js
+{
+  id: 'gym-' + uuid,
+  name: string,
+  notes: string,             // optional general notes about this gym
+  equipment: [
+    { id: 'eq-' + uuid, name: string, notes: string }
+  ]
+}
 ```
 
 `orders` in a saved session: since Phase 2, `finish()` writes the position of every order-tracked

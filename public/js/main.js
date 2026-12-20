@@ -2,7 +2,12 @@
 // Loaded last: everything it calls is defined by the files above.
 
 function render() {
-  const labels = { today: 'Today’s workout', history: 'Workout history', settings: 'Settings' };
+  const labels = {
+    today: 'Today’s workout',
+    notes: 'Notes',
+    history: 'Workout history',
+    settings: 'Settings',
+  };
   $('title').textContent = editingExercise
     ? 'Edit exercise'
     : editingSession
@@ -11,7 +16,13 @@ function render() {
         ? 'New exercise'
         : selected
           ? 'Log exercise'
-          : labels[page];
+          : addingGym
+            ? 'New gym'
+            : editingGym
+              ? 'Edit gym'
+              : selectedGym
+                ? 'Gym notes'
+                : labels[page];
   $('view').innerHTML = editingExercise
     ? editExerciseForm()
     : editingSession
@@ -22,11 +33,14 @@ function render() {
           ? detail()
           : page === 'today'
             ? home()
-            : page === 'history'
-              ? historyView()
-              : settings();
+            : page === 'notes'
+              ? notesView()
+              : page === 'history'
+                ? historyView()
+                : settings();
   $('nav').innerHTML = [
     ['today', '▦', 'Today'],
+    ['notes', '✎', 'Notes'],
     ['history', '◷', 'History'],
     ['settings', '⚙', 'Settings'],
   ]

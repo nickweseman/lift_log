@@ -17,6 +17,11 @@ function go(p) {
   adding = false;
   editingExercise = null;
   editingSession = null;
+  selectedGym = null;
+  addingGym = false;
+  editingGym = null;
+  addingEquip = false;
+  editingEquip = null;
   if (p === 'settings') {
     codeEntryOpen = false; // Settings opens on the saved-code view, with no old message
     codeMsg = null;
@@ -63,7 +68,7 @@ function savedToday() {
   return `<div class="section">Saved earlier today <span class="pill">${matches.length}</span></div>${matches
     .map(
       (h) =>
-        `<div class="card saved-today"><div class="row"><div class="grow"><b>${esc(h.category || 'Workout')}</b><div class="tiny">${Object.values(h.sets || {}).flat().length} saved sets</div></div><button class="btn subtle small" onclick="openEditSession('${h.id}')">✎ Edit session</button></div>${Object.entries(
+        `<div class="card saved-today"><div class="row"><div class="grow"><b>${esc(h.category || 'Workout')}</b><div class="tiny">${Object.values(h.sets || {}).flat().length} saved sets</div></div><button class="btn subtle small" onclick="openEditSession('${h.id}')">✎ Edit session</button></div>${h.sessionNote ? `<div class="session-note-box">${esc(h.sessionNote)}</div>` : ''}${Object.entries(
           h.sets || {},
         )
           .map(
@@ -81,8 +86,17 @@ function syncWarning() {
   return `<div class="card syncwarn"><b>Not syncing to the cloud</b><p class="desc">${refused === 413 ? 'Your data is over the 5 MB cloud limit.' : refused === 401 ? 'The sync code is missing or wrong: enter it in Settings.' : `The cloud refused the save (error ${refused}).`} Everything is still saved on this phone. Export JSON from Settings as a backup.</p></div>`;
 }
 
+function setSessionNote(v) {
+  state.session.sessionNote = v;
+  save();
+}
+
+function sessionNoteBlock() {
+  return `<div class="section">Session notes</div><textarea class="field" id="sessionNote" rows="2" placeholder="Overall notes for today’s workout (energy, gym, how it felt…)" oninput="setSessionNote(this.value)">${esc(state.session.sessionNote || '')}</textarea>`;
+}
+
 function home() {
-  return `${syncWarning()}<div class="hero"><h2>${loggedCount() ? `${loggedCount()} working sets logged` : 'Train smarter. Log faster.'}</h2><p class="desc">Tap a body part, choose an exercise, then log your sets. Your last sessions stay front and center.</p></div>${todaysLogged()}${savedToday()}${catPicker()}${listing()}${rules()}<button class="btn full" onclick="finish()" style="margin:18px 0">Save & finish this session</button>`;
+  return `${syncWarning()}<div class="hero"><h2>${loggedCount() ? `${loggedCount()} working sets logged` : 'Train smarter. Log faster.'}</h2><p class="desc">Tap a body part, choose an exercise, then log your sets. Your last sessions stay front and center.</p></div>${todaysLogged()}${savedToday()}${catPicker()}${listing()}${sessionNoteBlock()}${rules()}<button class="btn full" onclick="finish()" style="margin:18px 0">Save & finish this session</button>`;
 }
 
 function finish() {
@@ -98,6 +112,7 @@ function finish() {
   // (SECOND / AFTER), so a saved session never depends on how a missing order is read later.
   const orders = structuredClone(state.session.orders || {});
   for (const id of Object.keys(recorded)) if (tracksOrder(ex(id))) orders[id] = sessionOrder(id);
+  const sessionNote = (state.session.sessionNote || '').trim();
   state.history.unshift({
     id: crypto.randomUUID(),
     date: new Date().toISOString(),
@@ -105,6 +120,7 @@ function finish() {
     sets: recorded,
     orders,
     notes: structuredClone(state.session.notes),
+    ...(sessionNote ? { sessionNote } : {}),
   });
   state.session = fresh().session;
   state.category = null;

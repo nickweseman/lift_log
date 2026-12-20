@@ -73,6 +73,8 @@ function cleanState(s) {
       x.sets[id] = Array.isArray(x.sets[id])
         ? x.sets[id].filter((r) => r && typeof r === 'object')
         : [];
+    if (x.sessionNote !== undefined && typeof x.sessionNote !== 'string')
+      x.sessionNote = String(x.sessionNote ?? '');
     if (typeof x.date !== 'string' || Number.isNaN(new Date(x.date).getTime()))
       x.date = new Date().toISOString();
     return true;
@@ -85,6 +87,24 @@ function cleanState(s) {
     if (!h || typeof h !== 'object') return null;
     h.id ??= crypto.randomUUID();
     if (!SAFE_ID.test(h.id) || !cleanSession(h)) return null;
+  }
+  if (s.gyms !== undefined) {
+    if (!Array.isArray(s.gyms)) return null;
+    for (const g of s.gyms) {
+      if (!g || typeof g !== 'object') return null;
+      g.id ??= 'gym-' + crypto.randomUUID();
+      if (!SAFE_ID.test(g.id)) return null;
+      if (typeof g.name !== 'string') g.name = String(g.name ?? '');
+      if (g.notes !== undefined && typeof g.notes !== 'string') g.notes = String(g.notes ?? '');
+      if (g.equipment !== undefined && !Array.isArray(g.equipment)) return null;
+      g.equipment = (g.equipment || []).filter((q) => q && typeof q === 'object');
+      for (const q of g.equipment) {
+        q.id ??= 'eq-' + crypto.randomUUID();
+        if (!SAFE_ID.test(q.id)) return null;
+        if (typeof q.name !== 'string') q.name = String(q.name ?? '');
+        if (typeof q.notes !== 'string') q.notes = String(q.notes ?? '');
+      }
+    }
   }
   s.session = plain(s.session);
   if (!cleanSession(s.session)) return null;
@@ -232,6 +252,15 @@ function adoptLocal(cloud, local) {
       added = true;
     }
   if (added) cloud.history.sort((a, b) => new Date(b.date) - new Date(a.date));
+  if (Array.isArray(local.gyms) && local.gyms.length) {
+    cloud.gyms ||= [];
+    const gymIds = new Set(cloud.gyms.map((g) => g.id));
+    for (const g of local.gyms)
+      if (!gymIds.has(g.id)) {
+        cloud.gyms.push(g);
+        added = true;
+      }
+  }
   const logged = (s) => Object.values(s.sets).some((rows) => rows.some((r) => r.logged));
   if (logged(local.session) && !logged(cloud.session)) {
     cloud.session = local.session;

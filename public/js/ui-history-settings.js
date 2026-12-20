@@ -18,7 +18,7 @@ function historyView() {
       : h
           .map(
             (x) =>
-              `<div class="card"><div class="row"><div class="grow"><b>${date(x.date)}</b><div class="tiny">${esc(x.category || 'Workout')}</div></div><span class="pill">${Object.values(x.sets).flat().length} sets</span><button class="btn subtle small" onclick="openEditSession('${x.id}')">Edit</button><button class="btn danger small" onclick="deleteSession('${x.id}')">Delete</button></div>${Object.entries(
+              `<div class="card"><div class="row"><div class="grow"><b>${date(x.date)}</b><div class="tiny">${esc(x.category || 'Workout')}</div></div><span class="pill">${Object.values(x.sets).flat().length} sets</span><button class="btn subtle small" onclick="openEditSession('${x.id}')">Edit</button><button class="btn danger small" onclick="deleteSession('${x.id}')">Delete</button></div>${x.sessionNote ? `<div class="session-note-box">${esc(x.sessionNote)}</div>` : ''}${Object.entries(
                 x.sets,
               )
                 .map(

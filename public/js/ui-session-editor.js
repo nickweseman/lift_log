@@ -25,7 +25,7 @@ function sessionEditor() {
   const dateValue = Number.isNaN(d.getTime())
     ? ''
     : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  return `<div class="heading"><button class="back" onclick="cancelEditSession()">‹</button><h2>Edit saved session</h2></div><div class="card"><div class="fieldlabel">Date</div><input class="field" type="date" id="editSessionDate" value="${dateValue}"><div class="fieldlabel" style="margin-top:14px">Workout category</div><select class="select" id="editSessionCategory">${CATS.map((c) => `<option ${h.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><div class="section">Saved working sets</div>${Object.entries(
+  return `<div class="heading"><button class="back" onclick="cancelEditSession()">‹</button><h2>Edit saved session</h2></div><div class="card"><div class="fieldlabel">Date</div><input class="field" type="date" id="editSessionDate" value="${dateValue}"><div class="fieldlabel" style="margin-top:14px">Workout category</div><select class="select" id="editSessionCategory">${CATS.map((c) => `<option ${h.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><div class="fieldlabel" style="margin-top:14px">Overall session notes</div><textarea class="field" id="editSessionNote" rows="3" placeholder="Optional overall notes for this workout" onchange="updateHistorySessionNote(this.value)">${esc(h.sessionNote || '')}</textarea></div><div class="section">Saved working sets</div>${Object.entries(
     h.sets || {},
   )
     .map(
@@ -85,6 +85,15 @@ function updateHistoryNote(id, value) {
   save();
 }
 
+function updateHistorySessionNote(value) {
+  const h = findSession(editingSession);
+  if (!h) return;
+  const sn = String(value || '').trim();
+  if (sn) h.sessionNote = sn;
+  else delete h.sessionNote;
+  save();
+}
+
 function updateHistoryOrder(id, value) {
   const h = findSession(editingSession);
   if (!h) return;
@@ -104,6 +113,9 @@ function saveSessionEdit() {
   }
   h.date = new Date(val + 'T12:00:00').toISOString();
   h.category = $('editSessionCategory').value;
+  const sn = ($('editSessionNote')?.value || '').trim();
+  if (sn) h.sessionNote = sn;
+  else delete h.sessionNote;
   state.history.sort((a, b) => new Date(b.date) - new Date(a.date));
   save();
   editingSession = null;

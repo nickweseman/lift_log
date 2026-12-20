@@ -812,3 +812,32 @@ body.modal-open {
 #syncCodeMsg:empty {
   display: none;
 }
+
+/* Overall session notes and Notes / Gyms screen. */
+.notes-tabs .group {
+  min-height: 70px;
+  padding: 14px 12px;
+}
+.session-note-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--lime);
+  border-radius: 0 10px 10px 0;
+  background: var(--surface);
+  color: var(--white);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.note-card .note-body {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #e6e8f0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.current-note {
+  border-color: var(--lime);
+}
