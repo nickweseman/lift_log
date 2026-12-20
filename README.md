@@ -106,3 +106,9 @@ Turning it on for an exercise that already has history fills in each past sessio
 - Same data format, same daily backups (newest 30), same 5 MB limit. Settings now says "Automatic cloud sync" instead of naming Netlify.
 - **Sync code screen.** Once a code is saved, Settings shows "Sync code saved on this device" with only the last 2 characters, the last sync time, and Replace code / Remove code. A new code is checked with the server before it is saved, so a typo never replaces a working code.
 - **Updates show up reliably.** The offline cache is renamed automatically whenever the app's files change, so a phone loads the new version instead of an old cached one.
+
+## V16: Overall session notes, Notes screen, and gyms & equipment
+
+- **Overall session notes.** Today has a **Session notes** box for workout-wide notes (energy, sleep, gym, how it felt). Notes save automatically, carry into History when you finish, and can be edited or cleared in **Edit saved session**.
+- **Notes tab.** A dedicated **Notes** tab in the bottom bar surfaces all overall session notes newest-first (with body-part filter chips and a 1-tap Edit button) so they are never buried in History.
+- **Gyms & equipment.** The second tab inside **Notes** lets you keep notes for each gym location (general notes + per-equipment notes). Choosing equipment uses a dropdown of all your active exercises, machine lines, and previously added custom equipment, with **＋ Add other equipment…** to type any equipment not in the list.

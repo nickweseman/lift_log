@@ -21,7 +21,28 @@ Export → Import data move and its checks, and what was verified locally.
 - Open, by the user's choice: retiring Netlify. The user will say when; until then leave it untouched (checklist
   at the end of docs/cloudflare-migration.md).
 
-### Session log 2026-12-20 (two Phase 2 user requests; pushed to `master` = deployed; last code commit 88d7be6)
+### Session log 2026-12-20 (later session: Notes screen, overall session notes, gyms & equipment; pushed to `master` = deployed; code commit a91d8c0)
+- a91d8c0: Overall session notes + dedicated Notes screen + Gyms & equipment notes (user request: "Add notes for an
+  overall session and screen to see those notes easily (don't want them buried in history)" and "Add notes for
+  particular gyms and their equipment, make equipment a dropdown since you should have the full list, with text box
+  add allowed if its not in the dropdown").
+  - Optional `sessionNote` string on `state.session` and `SavedSession`: entered on Today (`setSessionNote()`),
+    saved in `finish()`, shown on Saved earlier today / History, and editable/clearable in Edit saved session.
+  - New `public/js/ui-notes.js` (precached in `sw.js`, stamped `pf-lift-log-7a8f2e73ae43`) + 4th bottom nav tab
+    `Notes` (`✎`) with two sub-tabs:
+    - **Session notes**: in-progress session note (if any) + all saved overall session notes newest-first, with
+      category filter chips (`All` + `CATS`) and 1-tap `✎ Edit` (opens `openEditSession()`).
+    - **Gyms & equipment**: optional `state.gyms` array (`{ id, name, notes, equipment: [{ id, name, notes }] }`),
+      validated in `cleanState()` (`SAFE_ID` on gym and equipment ids) and merged in `adoptLocal()`. Equipment
+      dropdown (`equipmentCatalog()` / `equipmentSelectHtml()`) groups active exercises (`fullName`), machine lines
+      (`KNOWN_MACHINES` + exercise `machine` values), and previously added custom equipment, plus
+      `＋ Add other equipment…` (`__other__`) which reveals a text input for custom equipment.
+  - Tests: `tests/notes-gyms.test.mjs` (7 tests) + updated `tests/workflow.test.mjs` for 4 nav tabs; 201/201 passing,
+    `format:check` clean. Docs updated: `docs/data-model.md`, `README.md`, `AGENTS.md`.
+  - Pushed on the user's "push and deploy" (`a91d8c0`). Open: user checks on phone (Synced, Notes tab, Session notes,
+    Gyms & equipment dropdown + custom add).
+
+### Session log 2026-12-20 (earlier: two Phase 2 user requests; pushed to `master` = deployed; last code commit 88d7be6)
 - b1c58d1: NEXT SECOND badge (user request: "add a NEXT SECOND to my Chest exercises ... just like the first").
   `nextSecond(category)` in `public/js/progress.js`: of the FIRST-rotation members other than `nextFirst()`, the
   one whose latest saved SECOND session is oldest (never = oldest; ties follow list order); null with < 2 members.
@@ -124,7 +145,7 @@ Everything below was DEPLOYED on Netlify: the last Netlify production deploy (20
   `config.js` (constants, starting catalog) → `exercise-rules.js` → `plates.js` → `store.js`
   (state load/migration, save, cloud sync, `$`/`esc`/`toast`) → `progress.js` (history, defaults,
   PR/regression math, `sets()`) → `ui-today.js` → `ui-exercise-form.js` → `ui-session-editor.js` →
-  `ui-celebration.js` → `ui-logger.js` → `ui-history-settings.js` → `main.js` (`render()`,
+  `ui-celebration.js` → `ui-chart.js` → `ui-logger.js` → `ui-history-settings.js` → `ui-notes.js` → `main.js` (`render()`,
   listeners, startup; must stay last).
 - `public/sw.js`: offline service worker (network first, cache fallback; skips `/api/`).
 - `public/css/app.css`, `public/manifest.webmanifest`, icons.
