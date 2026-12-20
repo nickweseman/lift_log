@@ -139,3 +139,56 @@ test('Edit exercise: unticking only Track order turns order tracking and the rot
   app.run(`openEx('e7')`);
   assert.doesNotMatch(app.el('view').innerHTML, /Exercise order/, 'no FIRST/SECOND/THIRD picker');
 });
+
+// NEXT SECOND: of the rotation members other than NEXT FIRST, the one done SECOND least recently.
+const second = (id, date) =>
+  session({ id: id + date + 's', date, sets: { [id]: [row(80, 8)] }, orders: { [id]: 'second' } });
+const badgedSecond = (app) =>
+  [
+    ...app
+      .el('view')
+      .innerHTML.matchAll(
+        /openEx\('([^']+)'\)"><div class="grow"><div class="exname">[^]*?<\/div>/g,
+      ),
+  ]
+    .filter((m) => m[0].includes('NEXT SECOND'))
+    .map((m) => m[1]);
+
+test('NEXT SECOND is the other member done SECOND least recently', () => {
+  const app = appWith({
+    history: [
+      first('e6', '2026-12-10'),
+      first('e8', '2026-12-07'),
+      first('e7', '2026-12-02'),
+      second('e8', '2026-12-10'),
+      second('e6', '2026-12-02'),
+    ],
+  });
+  assert.equal(app.run(`nextFirst('Chest & Abs')`), 'e7');
+  assert.equal(app.run(`nextSecond('Chest & Abs')`), 'e6', 'e7 is NEXT FIRST, so not NEXT SECOND');
+  assert.deepEqual(badged(app), ['e7']);
+  assert.deepEqual(badgedSecond(app), ['e6']);
+});
+
+test('NEXT SECOND never picks NEXT FIRST, and never done SECOND counts as oldest', () => {
+  const app = appWith({
+    history: [first('e6', '2026-12-10'), first('e8', '2026-12-07'), second('e6', '2026-12-08')],
+  });
+  // e7 never done FIRST -> NEXT FIRST; of e6/e8, e8 was never done SECOND.
+  assert.equal(app.run(`nextFirst('Chest & Abs')`), 'e7');
+  assert.equal(app.run(`nextSecond('Chest & Abs')`), 'e8');
+});
+
+test('NEXT SECOND shows on the logger heading, and none with one rotation member', () => {
+  const app = appWith({
+    history: [first('e6', '2026-12-09'), first('e8', '2026-12-08'), first('e7', '2026-12-07')],
+  });
+  const id = app.run(`nextSecond('Chest & Abs')`);
+  app.run(`openEx('${id}')`);
+  assert.match(
+    app.el('view').innerHTML,
+    /<span class="nextfirst nextsecond">NEXT SECOND<\/span><\/h2>/,
+  );
+  app.run(`ex('e7').firstRotation = false; ex('e8').firstRotation = false`);
+  assert.equal(app.run(`nextSecond('Chest & Abs')`), null);
+});

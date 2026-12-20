@@ -697,6 +697,13 @@ body.modal-open {
   vertical-align: 2px;
 }
 
+/* NEXT SECOND: same badge, outlined, so it reads as the one after NEXT FIRST. */
+.nextsecond {
+  background: transparent;
+  color: var(--lime);
+  box-shadow: inset 0 0 0 1.5px var(--lime);
+}
+
 /* "Time to go up" cue on the logger. */
 .goup {
   margin: 12px 0 4px;

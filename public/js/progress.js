@@ -83,31 +83,60 @@ function sortExercises(list) {
     );
 }
 
-// The FIRST-rotation exercise due next in a body-part group: the one whose latest saved FIRST session is
-// oldest (never done FIRST counts as oldest; ties follow the list order). null with fewer than 2 members.
-function nextFirst(category) {
-  const members = sortExercises(
+// When a rotation member was last saved at an order position: the latest session date where it was
+// logged at that position (-Infinity if never).
+function lastAtOrder(id, order) {
+  let t = -Infinity;
+  for (const h of state.history)
+    if (h.orders?.[id] === order && h.sets?.[id]?.some((s) => s.logged))
+      t = Math.max(t, new Date(h.date).getTime() || -Infinity);
+  return t;
+}
+
+// FIRST-rotation members of a body-part group, in list order.
+function rotationMembers(category) {
+  return sortExercises(
     state.exercises.filter(
       (e) => !e.archived && inFirstRotation(e) && groups(e).includes(category),
     ),
   );
-  if (members.length < 2) return null;
-  const lastFirst = (id) => {
-    let t = -Infinity;
-    for (const h of state.history)
-      if (h.orders?.[id] === 'first' && h.sets?.[id]?.some((s) => s.logged))
-        t = Math.max(t, new Date(h.date).getTime() || -Infinity);
-    return t;
-  };
+}
+
+// The member of a list whose latest saved session at `order` is oldest (never counts as oldest; ties
+// follow the list order).
+function leastRecentAt(members, order) {
   let next = members[0];
-  for (const e of members) if (lastFirst(e.id) < lastFirst(next.id)) next = e;
+  for (const e of members) if (lastAtOrder(e.id, order) < lastAtOrder(next.id, order)) next = e;
   return next.id;
 }
 
-// "NEXT FIRST" badge after the exercise's name when it is due next in any of its groups.
+// The FIRST-rotation exercise due next in a body-part group: the one whose latest saved FIRST session is
+// oldest (never done FIRST counts as oldest; ties follow the list order). null with fewer than 2 members.
+function nextFirst(category) {
+  const members = rotationMembers(category);
+  if (members.length < 2) return null;
+  return leastRecentAt(members, 'first');
+}
+
+// The FIRST-rotation exercise to do SECOND next: of the members other than NEXT FIRST, the one whose
+// latest saved SECOND session is oldest (same tie rule). null with fewer than 2 members.
+function nextSecond(category) {
+  const first = nextFirst(category);
+  if (!first) return null;
+  return leastRecentAt(
+    rotationMembers(category).filter((e) => e.id !== first),
+    'second',
+  );
+}
+
+// "NEXT FIRST" / "NEXT SECOND" badge after the exercise's name when it is due next in any of its groups.
 function nextFirstBadge(e) {
-  if (!inFirstRotation(e) || !groups(e).some((c) => nextFirst(c) === e.id)) return '';
-  return ' <span class="nextfirst">NEXT FIRST</span>';
+  if (!inFirstRotation(e)) return '';
+  if (groups(e).some((c) => nextFirst(c) === e.id))
+    return ' <span class="nextfirst">NEXT FIRST</span>';
+  if (groups(e).some((c) => nextSecond(c) === e.id))
+    return ' <span class="nextfirst nextsecond">NEXT SECOND</span>';
+  return '';
 }
 
 function lastInfo(id) {

@@ -73,7 +73,8 @@ Everything below was DEPLOYED on Netlify: the last Netlify production deploy (20
   - List order: sort rank, then most recently used, never-used last (`sortExercises()`).
   - The list badge is the weight PR (`bestWeight()`); the logger shows 5 previous sessions.
   - FIRST rotation (`firstRotation`, default on for the chest/incline/decline presses): a "NEXT FIRST" badge marks
-    the member done FIRST least recently (`nextFirst()`).
+    the member done FIRST least recently (`nextFirst()`); an outlined "NEXT SECOND" badge marks, of the others, the
+    one done SECOND least recently (`nextSecond()`, added 2026-12-20).
   - "Time to go up" cue: 3+ sets all at 10+ reps at one weight, so today starts one step heavier at 8 reps (`goUpCue()`).
   - Progress chart on the logger (`public/js/ui-chart.js`; colors validated for the dark card surface).
   - `assisted` flag (default by name "assisted"): less weight counts as stronger everywhere.
