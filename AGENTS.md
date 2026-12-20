@@ -21,6 +21,23 @@ Export → Import data move and its checks, and what was verified locally.
 - Open, by the user's choice: retiring Netlify. The user will say when; until then leave it untouched (checklist
   at the end of docs/cloudflare-migration.md).
 
+### Session log 2026-12-20 (two Phase 2 user requests; pushed to `master` = deployed; last code commit 88d7be6)
+- b1c58d1: NEXT SECOND badge (user request: "add a NEXT SECOND to my Chest exercises ... just like the first").
+  `nextSecond(category)` in `public/js/progress.js`: of the FIRST-rotation members other than `nextFirst()`, the
+  one whose latest saved SECOND session is oldest (never = oldest; ties follow list order); null with < 2 members.
+  Shared helpers `lastAtOrder()`, `rotationMembers()`, `leastRecentAt()`. `nextFirstBadge(e)` now returns NEXT
+  FIRST, else NEXT SECOND (`<span class="nextfirst nextsecond">`, outlined lime in `app.css`), in the list and the
+  logger heading. No new data fields. Tests at the end of `tests/first-rotation.test.mjs`.
+  Choice made without asking (change if the user says so): the "least recently SECOND" rule, mirroring NEXT FIRST.
+- 88d7be6: go-up cue is a MESSAGE ONLY (user request: "don't automatically up the weight and reps ... keep the
+  weight and reps the same as last session"; the message wording is fine as is). `lastDefaults()` no longer uses
+  `goUpCue()`: today's rows keep last session's weight and reps (weight still rounded to the increment grid, as
+  before). `goUpBlock()` text unchanged, so it still says "Today starts at X lb" (offered to reword to e.g.
+  "Next: X lb"; the user has not asked). Tests updated in `progress-features` and `break-it`; README,
+  docs/data-model.md updated.
+- Both pushed on the user's "push and deploy" (39eb906..88d7be6). Open: the user checks on the phone (Synced,
+  NEXT SECOND badge, go-up rows unchanged); the deploy finishing was not verified from here.
+
 ### Session log 2026-12-19 (all pushed to `master`, so all deployed on Cloudflare; last code commit ed04d96)
 - e0a84f0: the migration code: Pages Function `functions/api/sync.js`, R2 adapter, sync-code check
   (`lib/sync-auth.mjs`), app sends the code + Settings entry, backup-copy script, runbook, docs. Verified locally
