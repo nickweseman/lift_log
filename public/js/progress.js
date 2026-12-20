@@ -165,7 +165,7 @@ function defaultsSession(id) {
   return rows[0] || recent(id)[0] || null;
 }
 
-// "Time to go up": when every logged set of that session (at least 3) was at one weight and reached
+// "Time to go up" (a message only; today's rows keep last time's weight and reps): when every logged set of that session (at least 3) was at one weight and reached
 // 10+ reps (both sides for R/L exercises), returns {from, to, reps}: last weight, next weight (one
 // increment up; per side for plate-loaded), the fewest reps done. Otherwise null.
 function goUpCue(id) {
@@ -198,17 +198,13 @@ function lastDefaults(id) {
       prev.map((x) => Number(x.weight) || 0),
     );
   const inc = interval(e);
-  const up = goUpCue(id);
-  if (up) number = up.to;
   if (!plateLoaded(e)) number = Math.round(number / inc) * inc;
-  // Going up: the heavier weight starts at 8 reps instead of last time's 10+.
-  const reps = up ? prev.map(() => 8) : prev.map((x) => parseInt(x.reps, 10) || 8);
+  // Same weight and reps as last time, even when the go-up cue shows: the cue is only a message
+  // (the user's choice, 2026-12-20).
   return {
     weight: number,
-    reps,
-    repsL: prev.map((x) =>
-      x.repsL == null ? null : up ? 8 : parseInt(x.repsL, 10) || Number(x.reps) || 8,
-    ),
+    reps: prev.map((x) => parseInt(x.reps, 10) || 8),
+    repsL: prev.map((x) => (x.repsL == null ? null : parseInt(x.repsL, 10) || Number(x.reps) || 8)),
   };
 }
 

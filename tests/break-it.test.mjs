@@ -191,7 +191,7 @@ test('the "not syncing" warning clears after a successful sync', async () => {
   assert.doesNotMatch(app.el('view').innerHTML, /Not syncing/);
 });
 
-test("the go-up cue and today's rows agree when last weight was off the increment", () => {
+test('the go-up cue stays on the increment grid when last weight was off it', () => {
   const app = loadApp();
   app.set(
     'state',
@@ -206,7 +206,6 @@ test("the go-up cue and today's rows agree when last weight was off the incremen
     }),
   );
   const cue = app.json(`goUpCue('e9')`);
-  assert.equal(cue.to, app.json(`sets('e9')`)[0].weight);
   assert.equal(cue.to % 5, 0);
 });
 

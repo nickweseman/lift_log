@@ -75,7 +75,8 @@ Everything below was DEPLOYED on Netlify: the last Netlify production deploy (20
   - FIRST rotation (`firstRotation`, default on for the chest/incline/decline presses): a "NEXT FIRST" badge marks
     the member done FIRST least recently (`nextFirst()`); an outlined "NEXT SECOND" badge marks, of the others, the
     one done SECOND least recently (`nextSecond()`, added 2026-12-20).
-  - "Time to go up" cue: 3+ sets all at 10+ reps at one weight, so today starts one step heavier at 8 reps (`goUpCue()`).
+  - "Time to go up" cue: 3+ sets all at 10+ reps at one weight, shows a message naming the next weight (`goUpCue()`). Message only: since 2026-12-20 (user's choice) today's rows keep last
+    session's weight and reps.
   - Progress chart on the logger (`public/js/ui-chart.js`; colors validated for the dark card surface).
   - `assisted` flag (default by name "assisted"): less weight counts as stronger everywhere.
   - Sync: unsynced flag kept across restarts (`pf-liftlog-v2:unsynced`); a blank or Reset device uploads nothing until
@@ -97,7 +98,7 @@ Everything below was DEPLOYED on Netlify: the last Netlify production deploy (20
 - Migration (2026-12-19): the user chose R2 storage, a sync code on all `/api/sync` reads and writes, and keeping
   the hostname out of the repo. Dashboard steps and import done and verified the same day.
 - Choices made without an answer, so change them if the user says so: newly tracked exercises default to SECOND (like the
-  chest presses), and the go-up cue resets reps to 8.
+  chest presses).
 - Next Phase 2 ideas offered but not chosen: warm-up sets worked out from the working weight, and a rest timer.
 
 ## Layout

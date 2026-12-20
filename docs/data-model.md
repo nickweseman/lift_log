@@ -130,9 +130,10 @@ Editing or deleting history changes these benchmarks: they are always read live.
 ## Go-up cue (`goUpCue()`)
 
 The session today's defaults come from (`defaultsSession()`: newest in the same position, else any) qualifies
-when it has 3+ logged sets, all at one weight, each with 10+ reps (both sides for R/L). Then today's default
-rows start one increment heavier (lighter for assisted, not below 0; per side for plate-loaded) at 8 reps,
-and the logger shows the cue. Rows already in today's session are never changed.
+when it has 3+ logged sets, all at one weight, each with 10+ reps (both sides for R/L). Then the logger shows
+the cue, naming the next weight: one increment heavier (lighter for assisted, not below 0; per side for
+plate-loaded). It is a message only: today's default rows keep that session's weight and reps (since
+2026-12-20, the user's choice; before, they started at the next weight at 8 reps).
 
 ## Cloud refusals
 

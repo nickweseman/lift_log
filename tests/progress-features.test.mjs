@@ -18,15 +18,15 @@ const triceps = (id, date, sets) => session({ id, date, sets: { e9: sets } });
 
 // ---- Time to go up ----
 
-test('10+ reps on every set (3+) at one weight: today starts one step heavier at 8 reps', () => {
+test('10+ reps on every set (3+) at one weight: the cue shows, today keeps last weight and reps', () => {
   const app = appWith({
     history: [triceps('h', '2026-12-01', [row(100, 10), row(100, 11), row(100, 10)])],
   });
   assert.deepEqual(app.json(`goUpCue('e9')`), { from: 100, to: 105, reps: 10 });
   assert.deepEqual(app.json(`sets('e9').map(r => [r.weight, r.reps])`), [
-    [105, 8],
-    [105, 8],
-    [105, 8],
+    [100, 10],
+    [100, 11],
+    [100, 10],
   ]);
   app.run(`openEx('e9')`);
   assert.match(
@@ -110,7 +110,7 @@ test('assisted: less weight is stronger for the PR badge, defaults and the cue',
     /openEx\('e13'\)[^]*?<span class="pill"[^>]*>30 lb<\/span>/,
   );
   assert.deepEqual(app.json(`goUpCue('e13')`), { from: 40, to: 35, reps: 10 });
-  assert.equal(app.json(`sets('e13')`)[0].weight, 35);
+  assert.equal(app.json(`sets('e13')`)[0].weight, 40, 'today keeps last weight');
   app.run(`openEx('e13')`);
   assert.match(app.el('view').innerHTML, /↓ Less assistance<\/b>/);
 });
