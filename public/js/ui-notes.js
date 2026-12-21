@@ -239,7 +239,7 @@ function closeEquipForm() {
 
 function equipNoteForm(g) {
   const item = editingEquip ? (g.equipment || []).find((q) => q.id === editingEquip) : null;
-  return `<form class="card addform" onsubmit="saveEquipNote(event)"><div><div class="fieldlabel">Equipment</div>${equipmentSelectHtml(item?.name || '')}</div><div><div class="fieldlabel">Equipment notes</div><textarea class="field" id="equipNoteText" rows="3" placeholder="Seat setting, weight feel, broken pin, machine model…" required>${esc(item?.notes || '')}</textarea></div><div class="actions"><button class="btn" type="submit">${item ? 'Save note' : 'Add note'}</button><button class="btn subtle" type="button" onclick="closeEquipForm()">Cancel</button></div></form>`;
+  return `<form class="card addform" onsubmit="saveEquipNote(event)"><div><div class="fieldlabel">Equipment</div>${equipmentSelectHtml(item?.name || '')}</div><div><div class="fieldlabel">Equipment notes (optional)</div><textarea class="field" id="equipNoteText" rows="3" placeholder="Seat setting, weight feel, broken pin, machine model…">${esc(item?.notes || '')}</textarea></div><div class="actions"><button class="btn" type="submit">${item ? 'Save changes' : 'Add equipment'}</button><button class="btn subtle" type="button" onclick="closeEquipForm()">Cancel</button></div></form>`;
 }
 
 function saveEquipNote(event) {
@@ -253,10 +253,6 @@ function saveEquipNote(event) {
     return;
   }
   const notes = ($('equipNoteText')?.value || '').trim();
-  if (!notes) {
-    toast('Enter a note for this equipment');
-    return;
-  }
   g.equipment ||= [];
   if (editingEquip) {
     const item = g.equipment.find((q) => q.id === editingEquip);
@@ -266,25 +262,25 @@ function saveEquipNote(event) {
     editingEquip = null;
     save();
     render();
-    toast('Equipment note updated');
+    toast('Equipment updated');
     return;
   }
   g.equipment.push({ id: 'eq-' + crypto.randomUUID(), name, notes });
   addingEquip = false;
   save();
   render();
-  toast('Equipment note added');
+  toast('Equipment added');
 }
 
 function deleteEquipNote(eqId) {
   const g = findGym(selectedGym);
   const item = (g?.equipment || []).find((q) => q.id === eqId);
-  if (!g || !item || !confirm(`Delete note for ${item.name}?`)) return;
+  if (!g || !item || !confirm(`Remove ${item.name} from ${g.name}?`)) return;
   g.equipment = g.equipment.filter((q) => q.id !== eqId);
   if (editingEquip === eqId) editingEquip = null;
   save();
   render();
-  toast('Equipment note deleted');
+  toast('Equipment removed');
 }
 
 function gymDetail() {
@@ -292,14 +288,14 @@ function gymDetail() {
   if (!g) return '<div class="card">Gym not found</div>';
   const items = g.equipment || [];
   const formOpen = addingEquip || editingEquip;
-  return `<div class="heading"><button class="back" onclick="closeGym()">‹</button><h2>${esc(g.name)}</h2><button class="btn subtle small" onclick="openEditGym('${g.id}')">✎ Edit</button></div><div class="section">General gym notes</div><textarea class="field" id="gymGeneralNote" rows="2" placeholder="Parking, hours, crowd levels, layout…" oninput="updateGymNote('${g.id}', this.value)">${esc(g.notes || '')}</textarea><div class="section">Equipment notes <span class="pill">${items.length}</span></div>${formOpen ? equipNoteForm(g) : `<button class="btn full" style="margin-bottom:10px" onclick="openAddEquip()">＋ Add equipment note</button>`}${
+  return `<div class="heading"><button class="back" onclick="closeGym()">‹</button><h2>${esc(g.name)}</h2><button class="btn subtle small" onclick="openEditGym('${g.id}')">✎ Edit</button></div><div class="section">General gym notes</div><textarea class="field" id="gymGeneralNote" rows="2" placeholder="Parking, hours, crowd levels, layout…" oninput="updateGymNote('${g.id}', this.value)">${esc(g.notes || '')}</textarea><div class="section">Equipment <span class="pill">${items.length}</span></div>${formOpen ? equipNoteForm(g) : `<button class="btn full" style="margin-bottom:10px" onclick="openAddEquip()">＋ Add equipment</button>`}${
     items.length
       ? items
           .map(
             (q) =>
-              `<div class="card note-card"><div class="row"><b class="grow">${esc(q.name)}</b><button class="btn subtle small" onclick="openEditEquip('${q.id}')">Edit</button><button class="btn danger small" onclick="deleteEquipNote('${q.id}')">Delete</button></div><div class="note-body">${esc(q.notes)}</div></div>`,
+              `<div class="card note-card"><div class="row"><b class="grow">${esc(q.name)}</b><button class="btn subtle small" onclick="openEditEquip('${q.id}')">Edit</button><button class="btn danger small" onclick="deleteEquipNote('${q.id}')">Delete</button></div>${(q.notes || '').trim() ? `<div class="note-body">${esc(q.notes)}</div>` : ''}</div>`,
           )
           .join('')
-      : '<div class="card desc">No equipment notes for this gym yet. Tap above to pick from your equipment list or add a custom piece.</div>'
+      : '<div class="card desc">No equipment listed for this gym yet. Tap above to pick from your equipment list or add a custom piece.</div>'
   }`;
 }

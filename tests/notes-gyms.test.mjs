@@ -191,6 +191,42 @@ test('Equipment dropdown has full exercise + machine list, supports custom text 
   assert.equal(app.json('state.gyms')[0].equipment.length, 1);
 });
 
+test('Equipment notes are optional when adding or editing equipment', () => {
+  const app = appWith();
+  app.run(`go('notes'); setNotesTab('gyms'); openAddGym()`);
+  app.el('gymName').value = 'Travel PF';
+  app.el('gymNotes').value = '';
+  app.run(`saveGym({ preventDefault() {} })`);
+
+  app.run('openAddEquip()');
+  assert.doesNotMatch(app.el('view').innerHTML, /id="equipNoteText"[^>]*required/);
+
+  app.el('equipSelect').value = 'Hack squat';
+  app.el('equipNoteText').value = '';
+  app.run(`saveEquipNote({ preventDefault() {} })`);
+
+  const eq = app.json('state.gyms')[0].equipment;
+  assert.equal(eq.length, 1);
+  assert.equal(eq[0].name, 'Hack squat');
+  assert.equal(eq[0].notes, '');
+  assert.match(app.el('view').innerHTML, /Hack squat/);
+  assert.doesNotMatch(app.el('view').innerHTML, /class="note-body"/);
+
+  // Add a note, then clear it back to empty
+  app.run(`openEditEquip('${eq[0].id}')`);
+  app.el('equipSelect').value = 'Hack squat';
+  app.el('equipNoteText').value = 'Sled feels heavy';
+  app.run(`saveEquipNote({ preventDefault() {} })`);
+  assert.match(app.el('view').innerHTML, /class="note-body">Sled feels heavy/);
+
+  app.run(`openEditEquip('${eq[0].id}')`);
+  app.el('equipSelect').value = 'Hack squat';
+  app.el('equipNoteText').value = '   ';
+  app.run(`saveEquipNote({ preventDefault() {} })`);
+  assert.equal(app.json('state.gyms')[0].equipment[0].notes, '');
+  assert.doesNotMatch(app.el('view').innerHTML, /class="note-body"/);
+});
+
 test('Notes and gym text are HTML-escaped, and cleanState rejects unsafe gym/equipment ids', () => {
   const app = appWith({
     history: [

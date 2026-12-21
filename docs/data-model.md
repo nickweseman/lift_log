@@ -109,7 +109,7 @@ session = {
   name: string,
   notes: string,             // optional general notes about this gym
   equipment: [
-    { id: 'eq-' + uuid, name: string, notes: string }
+    { id: 'eq-' + uuid, name: string, notes: string } // notes optional (may be '')
   ]
 }
 ```
