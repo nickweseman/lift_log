@@ -227,6 +227,26 @@ test('Equipment notes are optional when adding or editing equipment', () => {
   assert.doesNotMatch(app.el('view').innerHTML, /class="note-body"/);
 });
 
+test('autoGrow expands textarea.field to fit content plus border without scrolling', () => {
+  const app = appWith();
+  const fakeTa = {
+    tagName: 'TEXTAREA',
+    classList: { contains: (c) => c === 'field' },
+    style: { height: '' },
+    offsetHeight: 74,
+    clientHeight: 72,
+    scrollHeight: 110,
+  };
+  app.queries.set('textarea.field', [fakeTa]);
+  app.run('render()');
+  assert.equal(fakeTa.style.height, '112px');
+
+  // Typing more lines triggers the delegated input listener
+  fakeTa.scrollHeight = 148;
+  for (const fn of app.listeners['document:input'] || []) fn({ target: fakeTa });
+  assert.equal(fakeTa.style.height, '150px');
+});
+
 test('Notes and gym text are HTML-escaped, and cleanState rejects unsafe gym/equipment ids', () => {
   const app = appWith({
     history: [

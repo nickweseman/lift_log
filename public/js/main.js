@@ -1,6 +1,17 @@
 // Top-level render(), event listeners (pull-to-sync, online, tab focus, other tabs), and startup.
 // Loaded last: everything it calls is defined by the files above.
 
+function autoGrow(el) {
+  if (!el || !el.style) return;
+  el.style.height = 'auto';
+  const border = Math.max(0, (el.offsetHeight || 0) - (el.clientHeight || 0));
+  if (el.scrollHeight) el.style.height = el.scrollHeight + border + 'px';
+}
+
+function autoGrowAll() {
+  for (const el of document.querySelectorAll('textarea.field')) autoGrow(el);
+}
+
 function render() {
   const labels = {
     today: 'Today’s workout',
@@ -49,7 +60,12 @@ function render() {
         `<button class="nav ${page === key ? 'active' : ''}" onclick="go('${key}')"><b>${icon}</b>${label}</button>`,
     )
     .join('');
+  autoGrowAll();
 }
+
+document.addEventListener('input', (e) => {
+  if (e.target?.tagName === 'TEXTAREA' && e.target.classList?.contains('field')) autoGrow(e.target);
+});
 
 document.addEventListener(
   'touchstart',

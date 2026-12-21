@@ -21,13 +21,16 @@ Export → Import data move and its checks, and what was verified locally.
 - Open, by the user's choice: retiring Netlify. The user will say when; until then leave it untouched (checklist
   at the end of docs/cloudflare-migration.md).
 
-### Session log 2026-12-21 (equipment notes optional; committed locally, awaiting "push and deploy")
-- Made equipment notes optional in Gyms & equipment (`public/js/ui-notes.js`): removed `required` on
+### Session log 2026-12-21 (equipment notes optional + auto-grow textareas; committed locally, awaiting "push and deploy")
+- 5ea0324: Made equipment notes optional in Gyms & equipment (`public/js/ui-notes.js`): removed `required` on
   `#equipNoteText` and the empty-note guard in `saveEquipNote()`, labeled the field `Equipment notes (optional)`,
   updated section/button/confirm wording to reflect adding equipment (`Equipment`, `＋ Add equipment`,
   `Add equipment` / `Save changes`, `Remove <item> from <gym>?`), and omitted empty `.note-body` blocks on cards.
-- Stamped `public/sw.js` (`pf-lift-log-6fb89172401b`), updated `docs/data-model.md`, and added a test in
-  `tests/notes-gyms.test.mjs` (202/202 passing, `format:check` clean).
+- Auto-growing `textarea.field` (`public/js/main.js`, `public/css/app.css`): added `autoGrow()` / `autoGrowAll()`
+  (called at the end of `render()` and via a delegated `document` `input` listener) plus `overflow-y: hidden;
+  resize: none; line-height: 1.5;` so General gym notes and all other note textareas expand smoothly with no
+  scrollbar. Stamped `public/sw.js` (`pf-lift-log-866f60b55418`), added test in `tests/notes-gyms.test.mjs`
+  (203/203 passing, `format:check` clean).
 
 ### Session log 2026-12-20 (later session: Notes screen, overall session notes, gyms & equipment; pushed to `master` = deployed; code commit a91d8c0)
 - a91d8c0: Overall session notes + dedicated Notes screen + Gyms & equipment notes (user request: "Add notes for an
