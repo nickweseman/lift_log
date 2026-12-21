@@ -679,3 +679,28 @@ test('Static OAuth client fallback works alongside DCR', async () => {
   const tj = await goodTok.json();
   assert.equal(tj.scope, `${SCOPE_READ} ${SCOPE_WRITE}`);
 });
+
+test('Existing SYNC_TOKEN works as static bearer token on /mcp without MCP_TOKEN_HASH', async () => {
+  const bucket = fakeR2({ [BLOB_KEY]: JSON.stringify(sampleWorkoutDb()) });
+  const env = {
+    PUBLIC_URL,
+    OAUTH_SIGNING_KEY: SIGNING_KEY,
+    SYNC_TOKEN: 'existing-lift-log-sync-token-123456',
+    LIFT_LOG_DATA: bucket,
+  };
+
+  const okRes = await mcpRoute({
+    request: mcpPost(
+      { jsonrpc: '2.0', id: 1, method: 'ping' },
+      'existing-lift-log-sync-token-123456',
+    ),
+    env,
+  });
+  assert.equal(okRes.status, 200);
+
+  const badRes = await mcpRoute({
+    request: mcpPost({ jsonrpc: '2.0', id: 2, method: 'ping' }, 'wrong-sync-token'),
+    env,
+  });
+  assert.equal(badRes.status, 401);
+});
