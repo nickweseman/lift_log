@@ -21,27 +21,43 @@ Export → Import data move and its checks, and what was verified locally.
 - Open, by the user's choice: retiring Netlify. The user will say when; until then leave it untouched (checklist
   at the end of docs/cloudflare-migration.md).
 
-### Session log 2026-12-21 (MCP endpoint with dual auth + equipment notes optional + auto-grow textareas)
-- 5ea0324: Made equipment notes optional in Gyms & equipment (`public/js/ui-notes.js`).
-- e11606f: Auto-growing `textarea.field` (`public/js/main.js`, `public/css/app.css`).
-- Added dual-auth Streamable HTTP MCP server on Cloudflare Pages (`POST /mcp`, `GET` → 405, `DELETE` → 204):
+### Session log 2026-12-21 (MCP endpoint with dual auth + equipment notes optional + auto-grow textareas; deployed on `master` through `09f3284`)
+- `5ea0324`: Made equipment notes optional in Gyms & equipment (`public/js/ui-notes.js`, `docs/data-model.md`,
+  `tests/notes-gyms.test.mjs`).
+- `e11606f`: Auto-growing `textarea.field` (`public/js/main.js`, `public/css/app.css`, `public/sw.js` stamped
+  `pf-lift-log-866f60b55418`, `tests/notes-gyms.test.mjs`).
+- `9ac3a1f` + `09f3284`: Added dual-auth Streamable HTTP MCP server on Cloudflare Pages (`POST /mcp`, `GET` → 405
+  `Allow: POST`, `DELETE` → 204):
   - Core modules: `lib/mcp-auth.mjs` (static bearer verification via existing `SYNC_TOKEN` or optional PBKDF2-SHA256
     `MCP_TOKEN_HASH` + HS256 JWT verification with `iss`/`aud` binding + scope checks), `lib/mcp-oauth.mjs` (RFC
     9728/8414 metadata, rate-limited/capped RFC 7591 DCR, optional static client fallback, PKCE S256 + CSRF-protected
     `/oauth/authorize` consent screen without `form-action 'self'` CSP, rotating SHA-256-hashed refresh tokens with
-    family-wide reuse revocation in R2 under `mcp-oauth/`), `lib/mcp-tools.mjs` (10 tools: 6 `lifts:read` + 4
-    `lifts:write` with `dailyBackup()`), `lib/mcp-server.mjs` (JSON-RPC 2.0, protocol versions `2025-11-25`,
-    `2025-06-18`, `2025-03-26`, `2024-11-05`).
+    family-wide reuse revocation in R2 under `mcp-oauth/`), `lib/mcp-tools.mjs` (10 tools: 6 `lifts:read`
+    [`get_summary`, `list_exercises`, `get_exercise_history`, `list_sessions`, `get_session`, `list_gyms`] + 4
+    `lifts:write` [`update_session_note`, `update_exercise_notes`, `upsert_gym`, `upsert_gym_equipment`] with
+    `dailyBackup()`), `lib/mcp-server.mjs` (JSON-RPC 2.0, protocol versions `2025-11-25`, `2025-06-18`,
+    `2025-03-26`, `2024-11-05`).
   - Pages Functions: `functions/mcp.js`, `functions/.well-known/oauth-protected-resource.js`,
     `functions/.well-known/oauth-protected-resource/mcp.js`, `functions/.well-known/oauth-authorization-server.js`,
     `functions/oauth/register.js`, `functions/oauth/authorize.js`, `functions/oauth/token.js`.
-  - Updated `public/sw.js` to bypass `/mcp`, `/oauth/`, `/.well-known/`, and `/cdn-cgi/`.
-  - Cloudflare Production config: added `PUBLIC_URL` and `OAUTH_SIGNING_KEY` to `lift-log` Pages project (reusing
-    existing `SYNC_TOKEN` for static bearer auth and preserving `LIFT_LOG_DATA`); added Self-hosted Cloudflare Access
-    app on `/oauth/authorize` (`Nick only` policy, One-time PIN, 730h session; `/` and `/api/sync` untouched).
+  - Updated `public/sw.js` to bypass `/mcp`, `/oauth/`, `/.well-known/`, and `/cdn-cgi/`; added `data/` and `.env*`
+    to `.gitignore`.
+  - Cloudflare Production config: `lift-log` Pages project Production env vars = `PUBLIC_URL`, `OAUTH_SIGNING_KEY`,
+    and existing `SYNC_TOKEN` (reused for static bearer auth; temporary `MCP_TOKEN_HASH` removed), R2 binding
+    `LIFT_LOG_DATA` → `pf-workouts-v2` untouched. Added Self-hosted Cloudflare Access app `lift (oauth authorize)`
+    (`45fd474c-c6f0-480e-bc08-2aa0438abc22`) on `/oauth/authorize` (`Nick only` policy, One-time PIN, 730h session;
+    `/` and `/api/sync` untouched).
   - Instant OAuth revocation (without affecting static bearer token or phone sync): rotate `OAUTH_SIGNING_KEY`
     in Cloudflare Pages Production secrets and delete objects under `mcp-oauth/` in R2 bucket `pf-workouts-v2`.
-  - Unit tests: `tests/mcp-auth-oauth.test.mjs` (212/212 total passing, `format:check` clean).
+  - Verification: `npm test` 212/212 passing (`tests/mcp-auth-oauth.test.mjs`, `tests/notes-gyms.test.mjs`),
+    `npm run format:check` clean. Live external checks passed on the custom domain (`GET /` → 200, `GET /api/sync`
+    no-auth → 401, `GET /oauth/authorize` no-PIN → 302 to Access PIN, all 3 `.well-known` endpoints → 200 JSON,
+    `/oauth/register` & `/oauth/token` reachable without 302, `GET /mcp` → 405, `POST /mcp` no-auth/bad-bearer →
+    401 with `resource_metadata`, valid bearer `initialize`/`tools/list`/`get_summary` → 200).
+  - **Open / unverified by user (pick up here if needed):**
+    1. End-to-end OAuth 2.1 connection in `gemini.google.com` (untested in Gemini until user connects and confirms).
+    2. Static bearer (`SYNC_TOKEN`) test from Claude / Muse / ChatGPT after `09f3284`.
+    3. Phone PWA check: Settings → Sync now shows `Synced`, optional equipment notes, auto-growing General gym notes.
 
 ### Session log 2026-12-20 (later session: Notes screen, overall session notes, gyms & equipment; pushed to `master` = deployed; code commit a91d8c0)
 - a91d8c0: Overall session notes + dedicated Notes screen + Gyms & equipment notes (user request: "Add notes for an
