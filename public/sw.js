@@ -54,7 +54,16 @@ self.addEventListener('activate', (e) => {
 const NETWORK_WAIT = 2500;
 
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).pathname.startsWith('/api/')) return;
+  const p = new URL(e.request.url).pathname;
+  if (
+    e.request.method !== 'GET' ||
+    p.startsWith('/api/') ||
+    p === '/mcp' ||
+    p.startsWith('/oauth/') ||
+    p.startsWith('/.well-known/') ||
+    p.startsWith('/cdn-cgi/')
+  )
+    return;
   const network = fetch(e.request).then((r) => {
     if (r.ok) {
       const copy = r.clone();

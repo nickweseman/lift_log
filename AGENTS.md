@@ -21,16 +21,27 @@ Export → Import data move and its checks, and what was verified locally.
 - Open, by the user's choice: retiring Netlify. The user will say when; until then leave it untouched (checklist
   at the end of docs/cloudflare-migration.md).
 
-### Session log 2026-12-21 (equipment notes optional + auto-grow textareas; committed locally, awaiting "push and deploy")
-- 5ea0324: Made equipment notes optional in Gyms & equipment (`public/js/ui-notes.js`): removed `required` on
-  `#equipNoteText` and the empty-note guard in `saveEquipNote()`, labeled the field `Equipment notes (optional)`,
-  updated section/button/confirm wording to reflect adding equipment (`Equipment`, `＋ Add equipment`,
-  `Add equipment` / `Save changes`, `Remove <item> from <gym>?`), and omitted empty `.note-body` blocks on cards.
-- Auto-growing `textarea.field` (`public/js/main.js`, `public/css/app.css`): added `autoGrow()` / `autoGrowAll()`
-  (called at the end of `render()` and via a delegated `document` `input` listener) plus `overflow-y: hidden;
-  resize: none; line-height: 1.5;` so General gym notes and all other note textareas expand smoothly with no
-  scrollbar. Stamped `public/sw.js` (`pf-lift-log-866f60b55418`), added test in `tests/notes-gyms.test.mjs`
-  (203/203 passing, `format:check` clean).
+### Session log 2026-12-21 (MCP endpoint with dual auth + equipment notes optional + auto-grow textareas)
+- 5ea0324: Made equipment notes optional in Gyms & equipment (`public/js/ui-notes.js`).
+- e11606f: Auto-growing `textarea.field` (`public/js/main.js`, `public/css/app.css`).
+- Added dual-auth Streamable HTTP MCP server on Cloudflare Pages (`POST /mcp`, `GET` → 405, `DELETE` → 204):
+  - Core modules: `lib/mcp-auth.mjs` (PBKDF2-SHA256 static bearer verification + HS256 JWT verification with
+    `iss`/`aud` binding + scope checks), `lib/mcp-oauth.mjs` (RFC 9728/8414 metadata, rate-limited/capped RFC 7591
+    DCR, optional static client fallback, PKCE S256 + CSRF-protected `/oauth/authorize` consent screen without
+    `form-action 'self'` CSP, rotating SHA-256-hashed refresh tokens with family-wide reuse revocation in R2 under
+    `mcp-oauth/`), `lib/mcp-tools.mjs` (10 tools: 6 `lifts:read` + 4 `lifts:write` with `dailyBackup()`),
+    `lib/mcp-server.mjs` (JSON-RPC 2.0, protocol versions `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`).
+  - Pages Functions: `functions/mcp.js`, `functions/.well-known/oauth-protected-resource.js`,
+    `functions/.well-known/oauth-protected-resource/mcp.js`, `functions/.well-known/oauth-authorization-server.js`,
+    `functions/oauth/register.js`, `functions/oauth/authorize.js`, `functions/oauth/token.js`.
+  - Updated `public/sw.js` to bypass `/mcp`, `/oauth/`, `/.well-known/`, and `/cdn-cgi/`.
+  - Cloudflare Production config: added `PUBLIC_URL`, `MCP_TOKEN_HASH`, and `OAUTH_SIGNING_KEY` to `lift-log`
+    Pages project (preserving `SYNC_TOKEN` and `LIFT_LOG_DATA`); added Self-hosted Cloudflare Access app on
+    `/oauth/authorize` (`Nick only` policy, One-time PIN, 730h session; `/` and `/api/sync` untouched).
+  - Instant OAuth revocation (without affecting static bearer token or phone sync): rotate `OAUTH_SIGNING_KEY`
+    in Cloudflare Pages Production secrets and delete objects under `mcp-oauth/` in R2 bucket `pf-workouts-v2`.
+  - Unit tests: `tests/mcp-auth-oauth.test.mjs` (211/211 total passing, `format:check` clean).
+  - Plaintext MCP static bearer token saved locally in git-ignored `data/mcp-bearer-token.txt` (never committed).
 
 ### Session log 2026-12-20 (later session: Notes screen, overall session notes, gyms & equipment; pushed to `master` = deployed; code commit a91d8c0)
 - a91d8c0: Overall session notes + dedicated Notes screen + Gyms & equipment notes (user request: "Add notes for an
