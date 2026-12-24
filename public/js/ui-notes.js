@@ -45,7 +45,7 @@ function notesView() {
 
 function sessionNotesTab() {
   const filters = ['all', ...CATS];
-  const filterBar = `<div class="scroll" style="margin:14px 0 6px">${filters
+  const filterBar = `<div class="scroll">${filters
     .map(
       (c) =>
         `<button class="chip ${notesCatFilter === c ? 'active' : ''}" onclick="setNotesCatFilter('${esc(c)}')">${c === 'all' ? 'All' : esc(c)}</button>`,
@@ -64,7 +64,7 @@ function sessionNotesTab() {
   const cards = items
     .map(
       (h) =>
-        `<div class="card note-card"><div class="row"><div class="grow"><b>${date(h.date)}</b><div class="tiny">${esc(h.category || 'Workout')}</div></div><button class="btn subtle small" onclick="openEditSession('${h.id}')">✎ Edit</button></div><div class="note-body">${esc(h.sessionNote)}</div></div>`,
+        `<div class="card note-card"><div class="row"><div class="grow"><b>${date(h.date)}</b><div class="tiny">${esc(h.category || 'Workout')}</div></div><button class="btn subtle small" onclick="openEditSession('${h.id}')">Edit</button></div><div class="note-body">${esc(h.sessionNote)}</div></div>`,
     )
     .join('');
   const empty =
@@ -77,15 +77,17 @@ function sessionNotesTab() {
 function gymsTab() {
   const gyms = gymList();
   const list = gyms.length
-    ? gyms
+    ? '<div class="list">' +
+      gyms
         .map((g) => {
           const count = (g.equipment || []).length;
           const preview = (g.notes || '').trim();
-          return `<button class="ex" onclick="openGym('${g.id}')"><div class="grow"><div class="exname">${esc(g.name)}</div>${preview ? `<div class="exsmall">${esc(preview)}</div>` : ''}</div><span class="pill">${count} equipment</span><b>›</b></button>`;
+          return `<button class="ex" onclick="openGym('${g.id}')"><div class="grow"><div class="exname">${esc(g.name)}</div>${preview ? `<div class="exsmall">${esc(preview)}</div>` : ''}</div><span class="pill">${count} item${count === 1 ? '' : 's'}</span>${icon('chevron')}</button>`;
         })
-        .join('')
+        .join('') +
+      '</div>'
     : '<div class="card desc">No gyms added yet. Add a Planet Fitness location to keep notes on that gym and its specific equipment.</div>';
-  return `<div class="section">Your gyms</div>${list}<button class="btn full" style="margin-top:12px" onclick="openAddGym()">＋ Add gym</button>`;
+  return `<div class="section">Your gyms</div>${list}<button class="btn full" onclick="openAddGym()">${icon('plus')}Add gym</button>`;
 }
 
 function openGym(id) {
@@ -127,7 +129,7 @@ function closeGymForm() {
 }
 
 function gymForm(g = null) {
-  return `<div class="heading"><button class="back" onclick="closeGymForm()">‹</button><h2>${g ? 'Edit gym' : 'Add gym'}</h2></div><form class="card addform" onsubmit="saveGym(event)"><div><div class="fieldlabel">Gym name</div><input class="field" id="gymName" placeholder="e.g. Durham / Scott, Home PF" maxlength="80" required autocomplete="off" value="${esc(g?.name || '')}"></div><div><div class="fieldlabel">General gym notes (optional)</div><textarea class="field" id="gymNotes" rows="3" placeholder="Parking, hours, crowd levels, layout…">${esc(g?.notes || '')}</textarea></div><div class="actions"><button class="btn" type="submit">${g ? 'Save changes' : 'Add gym'}</button><button class="btn subtle" type="button" onclick="closeGymForm()">Cancel</button></div>${g ? `<button class="btn danger full" type="button" onclick="deleteGym('${g.id}')">Delete gym</button>` : ''}</form>`;
+  return `<div class="heading"><button class="back" onclick="closeGymForm()" aria-label="Back">${icon('back')}</button><h2>${g ? 'Edit gym' : 'Add gym'}</h2></div><form class="card addform" onsubmit="saveGym(event)"><div><div class="fieldlabel">Gym name</div><input class="field" id="gymName" placeholder="e.g. Durham / Scott, Home PF" maxlength="80" required autocomplete="off" value="${esc(g?.name || '')}"></div><div><div class="fieldlabel">General gym notes (optional)</div><textarea class="field" id="gymNotes" rows="3" placeholder="Parking, hours, crowd levels, layout…">${esc(g?.notes || '')}</textarea></div><div class="actions"><button class="btn" type="submit">${g ? 'Save changes' : 'Add gym'}</button><button class="btn subtle" type="button" onclick="closeGymForm()">Cancel</button></div>${g ? `<button class="btn danger full" type="button" onclick="deleteGym('${g.id}')">Delete gym</button>` : ''}</form>`;
 }
 
 function saveGym(event) {
@@ -288,12 +290,12 @@ function gymDetail() {
   if (!g) return '<div class="card">Gym not found</div>';
   const items = g.equipment || [];
   const formOpen = addingEquip || editingEquip;
-  return `<div class="heading"><button class="back" onclick="closeGym()">‹</button><h2>${esc(g.name)}</h2><button class="btn subtle small" onclick="openEditGym('${g.id}')">✎ Edit</button></div><div class="section">General gym notes</div><textarea class="field" id="gymGeneralNote" rows="2" placeholder="Parking, hours, crowd levels, layout…" oninput="updateGymNote('${g.id}', this.value)">${esc(g.notes || '')}</textarea><div class="section">Equipment <span class="pill">${items.length}</span></div>${formOpen ? equipNoteForm(g) : `<button class="btn full" style="margin-bottom:10px" onclick="openAddEquip()">＋ Add equipment</button>`}${
+  return `<div class="heading"><button class="back" onclick="closeGym()" aria-label="Back">${icon('back')}</button><h2>${esc(g.name)}</h2><button class="btn subtle small" onclick="openEditGym('${g.id}')">Edit</button></div><div class="section">General gym notes</div><textarea class="field" id="gymGeneralNote" rows="2" placeholder="Parking, hours, crowd levels, layout…" oninput="updateGymNote('${g.id}', this.value)">${esc(g.notes || '')}</textarea><div class="section">Equipment <span class="pill">${items.length}</span></div>${formOpen ? equipNoteForm(g) : `<button class="btn full" style="margin-bottom:10px" onclick="openAddEquip()">${icon('plus')}Add equipment</button>`}${
     items.length
       ? items
           .map(
             (q) =>
-              `<div class="card note-card"><div class="row"><b class="grow">${esc(q.name)}</b><button class="btn subtle small" onclick="openEditEquip('${q.id}')">Edit</button><button class="btn danger small" onclick="deleteEquipNote('${q.id}')">Delete</button></div>${(q.notes || '').trim() ? `<div class="note-body">${esc(q.notes)}</div>` : ''}</div>`,
+              `<div class="card note-card"><div class="row"><b class="grow">${esc(q.name)}</b><button class="btn subtle small" onclick="openEditEquip('${q.id}')">Edit</button><button class="btn danger small iconbtn" onclick="deleteEquipNote('${q.id}')" aria-label="Remove ${esc(q.name)}">${icon('trash')}</button></div>${(q.notes || '').trim() ? `<div class="note-body">${esc(q.notes)}</div>` : ''}</div>`,
           )
           .join('')
       : '<div class="card desc">No equipment listed for this gym yet. Tap above to pick from your equipment list or add a custom piece.</div>'

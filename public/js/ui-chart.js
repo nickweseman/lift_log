@@ -2,7 +2,7 @@
 // (when chartMetric is 'reps') over time, one line per order position for order-tracked exercises.
 // Inline SVG; tap or drag to read a session.
 
-// Fixed color per position (validated on the card surface #1d2029, dark mode, all pairs).
+// Fixed color per position (validated on a #1d2029 card, dark mode; the card is now the slightly darker #1a1d26, all pairs).
 const ORDER_COLORS = { first: '#338ced', second: '#e76624', third: '#00a888' };
 const SINGLE_COLOR = ORDER_COLORS.first;
 const CHART = { w: 340, h: 150, left: 34, right: 10, top: 10, bottom: 22 };

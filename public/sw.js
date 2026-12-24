@@ -4,7 +4,7 @@
 // CACHE is a hash of every precached file (scripts/sw-stamp.mjs): after changing ANY file in public/, run
 // `npm run sw:stamp`. A new name makes the browser install a fresh copy of every file and delete the old
 // caches on activate. tests/site.test.mjs fails when it is out of date.
-const CACHE = 'pf-lift-log-866f60b55418';
+const CACHE = 'pf-lift-log-b232630ad7b2';
 const PRECACHE = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const PRECACHE = [
   './icon-512.png',
   './css/app.css',
   './js/config.js',
+  './js/icons.js',
   './js/exercise-rules.js',
   './js/plates.js',
   './js/store.js',

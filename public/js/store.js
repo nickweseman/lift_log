@@ -404,6 +404,14 @@ async function push(force = false) {
 function renderStatus() {
   const el = $('cloudStatus');
   if (el) el.textContent = cloudStatus;
+  const dot = $('syncDot');
+  if (dot) dot.className = syncTone();
+}
+
+// Color of the dot beside the sync status in Settings: synced, refused, or in between.
+function syncTone() {
+  if (cloudStatus.startsWith('Synced')) return 'ok';
+  return cloudStatus.startsWith('NOT SYNCED') ? 'bad' : '';
 }
 
 function manualSync() {

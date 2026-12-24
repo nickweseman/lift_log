@@ -112,3 +112,11 @@ Turning it on for an exercise that already has history fills in each past sessio
 - **Overall session notes.** Today has a **Session notes** box for workout-wide notes (energy, sleep, gym, how it felt). Notes save automatically, carry into History when you finish, and can be edited or cleared in **Edit saved session**.
 - **Notes tab.** A dedicated **Notes** tab in the bottom bar surfaces all overall session notes newest-first (with body-part filter chips and a 1-tap Edit button) so they are never buried in History.
 - **Gyms & equipment.** The second tab inside **Notes** lets you keep notes for each gym location (general notes + per-equipment notes). Choosing equipment uses a dropdown of all your active exercises, machine lines, and previously added custom equipment, with **＋ Add other equipment…** to type any equipment not in the list.
+
+## V17: Visual refresh
+
+- **Cleaner look, same workflow.** Green now marks only actions, your current choice and completed work. Real icons replace the text symbols, and type sizes, spacing and corners are consistent on every screen.
+- **Less scrolling.** Exercises and previous sessions are compact lists. The Today banner is gone; the date sits above the title.
+- **Logger.** The exercise name and Back button stay at the top while you scroll. The + / − and check-off buttons are bigger, and a completed set is tinted green.
+- **History.** The set count moved under the date, and Delete is a trash icon (it still asks first). Settings shows a colored dot beside the sync status.
+- No change to stored data, sync, PR rules or defaults.

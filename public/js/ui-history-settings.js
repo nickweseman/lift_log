@@ -12,18 +12,18 @@ function showMoreHistory() {
 function historyView() {
   const h = state.history.slice(0, historyShown),
     left = state.history.length - h.length;
-  return `<div class="section">Your saved sessions</div>${
+  return `${
     !h.length
       ? '<div class="card desc">No saved sessions yet. Your original exercise notes are shown within each exercise.</div>'
       : h
           .map(
             (x) =>
-              `<div class="card"><div class="row"><div class="grow"><b>${date(x.date)}</b><div class="tiny">${esc(x.category || 'Workout')}</div></div><span class="pill">${Object.values(x.sets).flat().length} sets</span><button class="btn subtle small" onclick="openEditSession('${x.id}')">Edit</button><button class="btn danger small" onclick="deleteSession('${x.id}')">Delete</button></div>${x.sessionNote ? `<div class="session-note-box">${esc(x.sessionNote)}</div>` : ''}${Object.entries(
+              `<div class="card"><div class="row"><div class="grow"><b>${date(x.date)}</b><div class="tiny">${esc(x.category || 'Workout')} · ${Object.values(x.sets).flat().length} sets</div></div><button class="btn subtle small" onclick="openEditSession('${x.id}')">Edit</button><button class="btn danger small iconbtn" onclick="deleteSession('${x.id}')" aria-label="Delete session from ${date(x.date)}">${icon('trash')}</button></div>${x.sessionNote ? `<div class="session-note-box">${esc(x.sessionNote)}</div>` : ''}${Object.entries(
                 x.sets,
               )
                 .map(
                   ([id, arr]) =>
-                    `<div class="line"></div><b style="font-size:13px">${exerciseTitle(ex(id), id)}</b><div class="desc">${arr.map((s) => (plateLoaded(ex(id)) ? esc(s.reps + ' × [' + plateLabel(s) + '] / side') : esc(fmt(s)) + ' lb')).join(' · ')}</div>`,
+                    `<div class="histex"><b>${exerciseTitle(ex(id), id)}</b><div class="desc">${arr.map((s) => (plateLoaded(ex(id)) ? esc(s.reps + ' × [' + plateLabel(s) + '] / side') : esc(fmt(s)) + ' lb')).join(' · ')}</div></div>`,
                 )
                 .join('')}</div>`,
           )
@@ -43,7 +43,7 @@ function sizeLine() {
 }
 
 function settings() {
-  return `<div class="section">Automatic cloud sync</div><div class="card"><b id="cloudStatus">${esc(cloudStatus)}</b>${sizeLine()}<p class="desc">The app automatically saves each change to the cloud, including every set marked DONE. Pull down from the top of the app to force a sync, or tap below.</p><button class="btn full" onclick="manualSync()">↻ Sync now</button><div class="line"></div>${syncCodeSection()}<p class="tiny">No account. Each device needs the sync code once; it stays on the device and is not part of Export JSON. All devices with the code share one workout database.</p></div><div class="section">Backup and restore</div><div class="card"><div class="actions"><button class="btn subtle" onclick="exportJSON()">Export JSON</button><button class="btn subtle" onclick="$('import').click()">Import JSON</button></div><input id="import" class="hide" type="file" accept=".json,application/json" onchange="importJSON(this.files[0])"><div class="line"></div><button class="btn danger full" onclick="reset()">Reset local data</button></div>`;
+  return `<div class="section">Automatic cloud sync</div><div class="card"><div class="syncstate"><i id="syncDot" class="${syncTone()}"></i><b id="cloudStatus">${esc(cloudStatus)}</b></div>${sizeLine()}<p class="desc">The app automatically saves each change to the cloud, including every set marked DONE. Pull down from the top of the app to force a sync, or tap below.</p><button class="btn full" onclick="manualSync()">${icon('sync')}Sync now</button><div class="line"></div>${syncCodeSection()}<p class="tiny">No account. Each device needs the sync code once; it stays on the device and is not part of Export JSON. All devices with the code share one workout database.</p></div><div class="section">Backup and restore</div><div class="card"><div class="actions"><button class="btn subtle" onclick="exportJSON()">${icon('download')}Export JSON</button><button class="btn subtle" onclick="$('import').click()">${icon('upload')}Import JSON</button></div><input id="import" class="hide" type="file" accept=".json,application/json" onchange="importJSON(this.files[0])"><div class="line"></div><button class="btn danger full" onclick="reset()">Reset local data</button></div>`;
 }
 
 // ---- Sync code (Settings) ----
@@ -61,7 +61,7 @@ function syncCodeSection() {
   const code = syncCode(),
     msg = `<p id="syncCodeMsg" class="tiny ${codeMsg && !codeMsg.ok ? 'sizewarn' : 'codeok'}" role="status">${esc(codeMsg?.text || '')}</p>`;
   if (code && !codeEntryOpen)
-    return `<div class="fieldlabel">Sync code</div><div class="codesaved"><b>✓ Sync code saved on this device</b><span class="codemask" aria-label="code ending in ${esc(code.slice(-2))}">••••••${esc(code.slice(-2))}</span></div><p class="tiny">${lastSyncAt ? 'Last successful sync: ' + clockTime(lastSyncAt) : 'No successful sync since the app opened'}</p>${msg}<div class="actions"><button class="btn subtle" onclick="replaceSyncCode()">Replace code</button><button class="btn subtle" onclick="removeSyncCode()">Remove code</button></div>`;
+    return `<div class="fieldlabel">Sync code</div><div class="codesaved"><b>Sync code saved on this device</b><span class="codemask" aria-label="code ending in ${esc(code.slice(-2))}">••••••${esc(code.slice(-2))}</span></div><p class="tiny">${lastSyncAt ? 'Last successful sync: ' + clockTime(lastSyncAt) : 'No successful sync since the app opened'}</p>${msg}<div class="actions"><button class="btn subtle" onclick="replaceSyncCode()">Replace code</button><button class="btn subtle" onclick="removeSyncCode()">Remove code</button></div>`;
   return `<label class="fieldlabel" for="syncCode">${code ? 'New sync code' : 'Sync code (not set on this device)'}</label><input class="field" id="syncCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your sync code">${msg}<div class="actions"><button class="btn subtle" id="saveCodeBtn" onclick="saveSyncCode()">Save code</button>${code ? '<button class="btn subtle" onclick="cancelSyncCode()">Cancel</button>' : ''}</div>${code ? '<p class="tiny">The saved code stays in use until the new one is accepted.</p>' : ''}`;
 }
 

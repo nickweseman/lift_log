@@ -8,11 +8,10 @@ function dismissPR() {
 function celebratePR(type, detail, name) {
   const host = $('celebration');
   if (!host) return;
-  const icons = ['✦', '★', '✧', '💚', '✦', '★'];
   const sparks = Array.from(
     { length: 34 },
     (_, i) =>
-      `<span class="spark" style="--x:${(i * 37) % 100}%;--drift:${((i * 47) % 190) - 95}px;--dur:${1.5 + (i % 9) * 0.16}s">${icons[i % icons.length]}</span>`,
+      `<span class="spark" style="--x:${(i * 37) % 100}%;--drift:${((i * 47) % 190) - 95}px;--dur:${1.5 + (i % 9) * 0.16}s"></span>`,
   ).join('');
   const title = type === 'weight' ? 'NEW WEIGHT PR!' : 'NEW REP PR!';
   const headline =
@@ -23,7 +22,7 @@ function celebratePR(type, detail, name) {
     type === 'weight'
       ? 'You leveled up. Keep going!'
       : `${detail.currentReps} vs ${detail.previousReps} reps across ${detail.compared} matching set${detail.compared === 1 ? '' : 's'}. Extra and lower-weight sets excluded.`;
-  host.innerHTML = `<div class="prscreen" role="dialog" aria-modal="true" aria-label="${title}">${sparks}<div class="prbox"><div class="trophy">🏆</div><h2>${title}</h2><p><b>${esc(headline)}</b></p><small>${esc(name)}<br>${esc(explanation)}</small><button type="button" class="btn" style="display:block;margin:24px auto 0;min-width:190px" onclick="dismissPR()">Awesome! Continue ✓</button></div></div>`;
+  host.innerHTML = `<div class="prscreen" role="dialog" aria-modal="true" aria-label="${title}">${sparks}<div class="prbox"><div class="trophy">${icon('trophy')}</div><h2>${title}</h2><p><b>${esc(headline)}</b></p><small>${esc(name)}<br>${esc(explanation)}</small><button type="button" class="btn" onclick="dismissPR()">Continue</button></div></div>`;
   host.querySelector('button')?.focus();
 }
 
@@ -42,6 +41,6 @@ function showRegression(detail, name) {
   const explanation = weight
     ? `${detail.assisted ? 'Up' : 'Down'} ${Math.round(Math.abs(detail.oldWeight - detail.newWeight) * 10) / 10} lb${detail.assisted ? ' of assistance' : ''} over ${detail.compared} matching sets.`
     : `Down ${-detail.gained} rep${detail.gained === -1 ? '' : 's'} across ${detail.compared} matching sets. Extra and lower-weight sets excluded.`;
-  host.innerHTML = `<div class="prscreen" role="dialog" aria-modal="true" aria-label="${title}"><div class="prbox warning"><div class="trophy">📉</div><h2>${title}</h2><p><b>${esc(headline)}</b></p><small>${esc(name)}<br>${esc(explanation)}<br><br>Some sessions are harder than others. Keep tracking.</small><button type="button" class="btn" style="display:block;margin:24px auto 0;min-width:190px" onclick="dismissPR()">Got it · Continue ✓</button></div></div>`;
+  host.innerHTML = `<div class="prscreen" role="dialog" aria-modal="true" aria-label="${title}"><div class="prbox warning"><div class="trophy">${icon('trendDown')}</div><h2>${title}</h2><p><b>${esc(headline)}</b></p><small>${esc(name)}<br>${esc(explanation)}<br><br>Some sessions are harder than others. Keep tracking.</small><button type="button" class="btn" onclick="dismissPR()">Got it</button></div></div>`;
   host.querySelector('button')?.focus();
 }

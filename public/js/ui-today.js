@@ -43,14 +43,14 @@ function rules() {
 }
 
 function catPicker() {
-  return `<div class="section">Which body part are we working out today?</div><div class="grid">${CATS.map((c) => `<button class="group ${state.category === c ? 'active' : ''}" onclick="setCat('${c}')"><strong>${c}</strong><span>${groupCount(c)} exercises</span></button>`).join('')}</div>`;
+  return `<div class="section">Which body part are we working out today?</div><div class="grid">${CATS.map((c) => `<button class="group ${state.category === c ? 'active' : ''}" onclick="setCat('${c}')"><strong>${c}</strong><span>${groupCount(c)} exercise${groupCount(c) === 1 ? '' : 's'}</span></button>`).join('')}</div>`;
 }
 
 function listing() {
   const matches = sortExercises(
     state.exercises.filter((e) => !e.archived && groups(e).includes(state.category)),
   );
-  return `<div class="section">${esc(state.category || 'Choose a body part')} ${state.category ? '<span class="tiny"> · ' + matches.length + ' exercises</span>' : ''}</div>${!state.category ? '<div class="card desc">Choose one of the four body-part groups above to see its compatible exercises.</div>' : matches.map((e) => `<button class="ex" onclick="openEx('${e.id}')"><div class="grow"><div class="exname">${exerciseTitle(e)}${nextFirstBadge(e)}</div><div class="exsmall">Last: ${esc(lastInfo(e.id))}</div></div><span class="pill" title="Heaviest weight logged (PR)">${esc(bestLabel(e))}</span><b>›</b></button>`).join('') + `<button class="btn subtle full" style="margin-top:12px" onclick="openAdd()">＋ Add exercise</button>`}`;
+  return `<div class="section">${esc(state.category || 'Choose a body part')} ${state.category ? '<span class="tiny">· ' + matches.length + (matches.length === 1 ? ' exercise' : ' exercises') + '</span>' : ''}</div>${!state.category ? '<div class="card desc">Choose one of the four body-part groups above to see its compatible exercises.</div>' : '<div class="list prlist">' + matches.map((e) => `<button class="ex" onclick="openEx('${e.id}')"><div class="grow"><div class="exname">${exerciseTitle(e)}${nextFirstBadge(e)}</div><div class="exsmall">Last: ${esc(lastInfo(e.id))}</div></div><span class="pill" title="Heaviest weight logged (PR)">${esc(bestLabel(e))}</span>${icon('chevron')}</button>`).join('') + `</div><button class="btn subtle full" onclick="openAdd()">${icon('plus')}Add exercise</button>`}`;
 }
 
 function todaysLogged() {
@@ -58,7 +58,7 @@ function todaysLogged() {
     .map(([id, rows]) => ({ id, rows: rows.filter((r) => r.logged) }))
     .filter((x) => x.rows.length);
   if (!entries.length) return '';
-  return `<div class="section">Today's logged exercises <span class="pill">${entries.length}</span></div><div class="card logged-today-list">${entries.map(({ id, rows }) => `<div class="today-entry"><div class="today-entry-copy"><b>${exerciseTitle(ex(id), id)}</b><div class="tiny">${rows.length} completed set${rows.length === 1 ? '' : 's'} · ${rows.map((r) => (plateLoaded(ex(id)) ? esc(plateLabel(r) + ' / side · ' + r.reps + ' reps') : esc(fmt(r)) + ' lb')).join(' · ')}</div>${tracksOrder(ex(id) || { name: '' }) ? `<div class="tiny">${orderLabel(sessionOrder(id))}</div>` : ''}</div><button class="btn subtle small" onclick="openEx('${id}')" aria-label="Edit today's ${esc(fullName(ex(id)) || id)} sets">✎ Edit</button></div>`).join('')}</div><p class="tiny">Tap Edit to adjust weights or reps, check or uncheck sets, or add or remove sets. All edits sync automatically.</p>`;
+  return `<div class="section">Today's logged exercises <span class="tiny">· ${loggedCount()} set${loggedCount() === 1 ? '' : 's'}</span></div><div class="card logged-today-list">${entries.map(({ id, rows }) => `<div class="today-entry"><div class="today-entry-copy"><b>${exerciseTitle(ex(id), id)}</b><div class="tiny">${rows.length} completed set${rows.length === 1 ? '' : 's'} · ${rows.map((r) => (plateLoaded(ex(id)) ? esc(plateLabel(r) + ' / side · ' + r.reps + ' reps') : esc(fmt(r)) + ' lb')).join(' · ')}</div>${tracksOrder(ex(id) || { name: '' }) ? `<div class="tiny">${orderLabel(sessionOrder(id))}</div>` : ''}</div><button class="btn subtle small" onclick="openEx('${id}')" aria-label="Edit today's ${esc(fullName(ex(id)) || id)} sets">Edit</button></div>`).join('')}</div><p class="tiny">Tap Edit to adjust weights or reps, check or uncheck sets, or add or remove sets. All edits sync automatically.</p>`;
 }
 
 function savedToday() {
@@ -68,7 +68,7 @@ function savedToday() {
   return `<div class="section">Saved earlier today <span class="pill">${matches.length}</span></div>${matches
     .map(
       (h) =>
-        `<div class="card saved-today"><div class="row"><div class="grow"><b>${esc(h.category || 'Workout')}</b><div class="tiny">${Object.values(h.sets || {}).flat().length} saved sets</div></div><button class="btn subtle small" onclick="openEditSession('${h.id}')">✎ Edit session</button></div>${h.sessionNote ? `<div class="session-note-box">${esc(h.sessionNote)}</div>` : ''}${Object.entries(
+        `<div class="card saved-today"><div class="row"><div class="grow"><b>${esc(h.category || 'Workout')}</b><div class="tiny">${Object.values(h.sets || {}).flat().length} saved sets</div></div><button class="btn subtle small" onclick="openEditSession('${h.id}')">Edit session</button></div>${h.sessionNote ? `<div class="session-note-box">${esc(h.sessionNote)}</div>` : ''}${Object.entries(
           h.sets || {},
         )
           .map(
@@ -96,7 +96,7 @@ function sessionNoteBlock() {
 }
 
 function home() {
-  return `${syncWarning()}<div class="hero"><h2>${loggedCount() ? `${loggedCount()} working sets logged` : 'Train smarter. Log faster.'}</h2><p class="desc">Tap a body part, choose an exercise, then log your sets. Your last sessions stay front and center.</p></div>${todaysLogged()}${savedToday()}${catPicker()}${listing()}${sessionNoteBlock()}${rules()}<button class="btn full" onclick="finish()" style="margin:18px 0">Save & finish this session</button>`;
+  return `${syncWarning()}${todaysLogged()}${savedToday()}${catPicker()}${listing()}${sessionNoteBlock()}${rules()}<button class="btn full finish" onclick="finish()">Save &amp; finish this session</button>`;
 }
 
 function finish() {

@@ -64,8 +64,7 @@ test('the logger shows the 5 most recent previous sessions', () => {
   app.run(`openEx('e9')`);
   const html = app.el('view').innerHTML;
   assert.equal((html.match(/class="historycard"/g) || []).length, 5);
-  assert.match(html, /MATCHING SESSION 5/);
-  assert.doesNotMatch(html, /MATCHING SESSION 6/);
+  assert.equal((html.match(/<span>Last time<\/span>/g) || []).length, 1);
   assert.match(html, /8 × 104 lb/);
   assert.doesNotMatch(html, /8 × 105 lb/);
 });

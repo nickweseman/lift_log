@@ -12,6 +12,18 @@ function autoGrowAll() {
   for (const el of document.querySelectorAll('textarea.field')) autoGrow(el);
 }
 
+// Small line above the page title: today's date, or how many sessions are saved.
+function eyebrowText() {
+  if (page === 'today')
+    return new Date().toLocaleDateString(undefined, {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+    });
+  const n = state.history.length;
+  return page === 'history' ? `${n} saved session${n === 1 ? '' : 's'}` : 'Lift Log';
+}
+
 function render() {
   const labels = {
     today: 'Today’s workout',
@@ -34,6 +46,15 @@ function render() {
               : selectedGym
                 ? 'Gym notes'
                 : labels[page];
+  // Inner screens show their own .heading bar; the page title stays for screen readers only.
+  const inner =
+    editingExercise ||
+    editingSession ||
+    adding ||
+    selected ||
+    (page === 'notes' && (addingGym || editingGym || selectedGym));
+  $('top').className = inner ? 'top sub' : 'top';
+  $('eyebrow').textContent = eyebrowText();
   $('view').innerHTML = editingExercise
     ? editExerciseForm()
     : editingSession
@@ -50,14 +71,14 @@ function render() {
                 ? historyView()
                 : settings();
   $('nav').innerHTML = [
-    ['today', '▦', 'Today'],
-    ['notes', '✎', 'Notes'],
-    ['history', '◷', 'History'],
-    ['settings', '⚙', 'Settings'],
+    ['today', 'dumbbell', 'Today'],
+    ['notes', 'note', 'Notes'],
+    ['history', 'clock', 'History'],
+    ['settings', 'sliders', 'Settings'],
   ]
     .map(
-      ([key, icon, label]) =>
-        `<button class="nav ${page === key ? 'active' : ''}" onclick="go('${key}')"><b>${icon}</b>${label}</button>`,
+      ([key, symbol, label]) =>
+        `<button class="nav ${page === key ? 'active' : ''}" onclick="go('${key}')" ${page === key ? 'aria-current="page"' : ''}>${icon(symbol)}${label}</button>`,
     )
     .join('');
   autoGrowAll();
