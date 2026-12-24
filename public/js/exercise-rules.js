@@ -136,7 +136,7 @@ function plateLoaded(e) {
   return e?.plateLoaded === true || (e?.plateLoaded == null && ['e3', 'e4'].includes(e?.id));
 }
 
-// Progress chart metric: 'weight' (default) or 'reps' (best single set, for rep-based exercises).
+// Progress chart and list badge ("Best") metric: 'weight' (default) or 'reps' (best single set, for rep-based exercises).
 function chartMetric(e) {
   return e?.chartMetric === 'reps' ? 'reps' : 'weight';
 }

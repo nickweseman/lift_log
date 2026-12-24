@@ -57,7 +57,7 @@ state = {
 | `machine` | string (optional) | Equipment line, e.g. `Hammer Strength`, `Matrix Ultra`; `''` = none. Shown as a chip after the name. Missing → `migrateState()` splits it out of `name` (`splitMachine()`: Hammer Strength, Matrix Ultra/Versa/Magnum/Aura, Elevate Core, Captains Chair; names starting "Notes" are left alone) and sets it (possibly `''`). Once present it is never re-derived. |
 | `group` | string | Legacy single group (`Chest`, `Back`, `Abs`, ...) or first of `groups`. |
 | `groups` | string[] (optional) | Body-part categories (`CATS`). If missing, `groups()` infers them from `name`/`group`. |
-| `weight` | string | Starting weight for the first session's default sets when there is no history (e.g. `'110'`). Not shown in lists: the list badge is the weight PR (`bestWeight()`: heaviest logged set in history or today, any position; per side if plate-loaded; `—` if none). |
+| `weight` | string | Starting weight for the first session's default sets when there is no history (e.g. `'110'`). Not shown in lists: the list badge is the weight PR (`bestWeight()`: heaviest logged set in history or today, any position; per side if plate-loaded), or the rep PR (`bestReps()`: most reps in one logged set) when `chartMetric` is `'reps'` or no weight was ever logged; `—` if nothing is logged. |
 | `notes` | string | Cues shown on the logger. |
 | `previous` | string | Text imported from the user's old notes; shown until real history exists. |
 | `increment` | 5 \| 2.5 (optional) | Weight stepper size; anything else means 5. |
@@ -66,7 +66,7 @@ state = {
 | `trackOrder` | boolean (optional) | FIRST / SECOND / THIRD-or-later tracking (`tracksOrder()`). Missing → on only if the name contains "chest press" or "incline press". Switching it ON in Edit exercise backfills `orders` on past sessions (see below). |
 | `firstRotation` | boolean (optional) | In the FIRST rotation (`inFirstRotation()`): the order-tracked member of a body-part group whose latest saved FIRST session is oldest (never = oldest) gets a NEXT FIRST badge (`nextFirst()`), shown only with 2+ members. Of the other members, the one whose latest saved SECOND session is oldest gets an outlined NEXT SECOND badge (`nextSecond()`). Missing → on for names containing "chest press" or "incline press" (incl. Decline Chest Press). Checking it in a form also sets `trackOrder: true`. |
 | `assisted` | boolean (optional) | Assisted machine: LESS weight is stronger (`assisted()`, `bestOf()`, `isStronger()`): the benchmark `top`, weight PRs, weight regressions, the PR badge (0 = unassisted counts), defaults and the go-up cue all flip. Missing → on if the name contains "assisted". |
-| `chartMetric` | `'weight'` \| `'reps'` (optional) | What the Progress chart on the logger plots per saved session (`chartMetric()`): `'weight'` (default; best weight) or `'reps'` (best single-set reps, for bodyweight / rep-based exercises). |
+| `chartMetric` | `'weight'` \| `'reps'` (optional) | What the Progress chart on the logger plots per saved session, and what the list badge ("Best") shows (`chartMetric()`): `'weight'` (default; best weight) or `'reps'` (best single-set reps, for bodyweight / rep-based exercises). |
 | `sortOrder` | 1–10 \| null (optional) | Rank in lists (`sortExercises()`): ranked first by rank; blank and tied ranks by most recent saved session with logged sets; never-used last, then by name. |
 | `archived` | true (optional) | Deleted from choices; history still shows it. |
 

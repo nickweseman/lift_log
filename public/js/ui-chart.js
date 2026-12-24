@@ -26,11 +26,7 @@ function chartSeries(id) {
     );
     const reps =
       metric === 'reps'
-        ? Math.max(
-            ...done.map((s) =>
-              Math.max(Number(s.reps) || 0, s.repsL == null ? 0 : Number(s.repsL) || 0),
-            ),
-          )
+        ? Math.max(...done.map(setReps))
         : Math.max(
             ...done
               .filter((s) => (Number(s.weight) || 0) === weight)

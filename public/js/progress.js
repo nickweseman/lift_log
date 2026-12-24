@@ -33,10 +33,28 @@ function bestWeight(id) {
   return best > 0 || assisted(e) ? best : null;
 }
 
-// Text for the badge on the right of each exercise in the list: its weight PR.
+// Most reps of one logged set (the better side for R/L exercises, like the rep-based chart).
+function setReps(s) {
+  return Math.max(Number(s.reps) || 0, Number(s.repsL) || 0);
+}
+
+// Rep PR of an exercise: the most reps ever logged in one set, from the same sets as bestWeight().
+// null when no reps are logged.
+function bestReps(id) {
+  let best = 0;
+  for (const h of [...state.history, state.session])
+    for (const s of h.sets?.[id] || []) if (s.logged) best = Math.max(best, setReps(s));
+  return best || null;
+}
+
+// Text for the badge on the right of each exercise in the list: its weight PR, or its rep PR when the
+// exercise is rep-based (chartMetric) or was only ever logged without weight.
 function bestLabel(e) {
-  const best = bestWeight(e.id);
-  if (best == null) return '—';
+  const best = chartMetric(e) === 'reps' ? null : bestWeight(e.id);
+  if (best == null) {
+    const reps = bestReps(e.id);
+    return reps == null ? '—' : `${reps} ${reps === 1 ? 'rep' : 'reps'}`;
+  }
   return plateLoaded(e) ? `${best} lb/side` : `${best} lb`;
 }
 

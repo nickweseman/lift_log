@@ -52,6 +52,35 @@ test('no logged sets shows a dash; plate-loaded exercises show per side', () => 
   assert.equal(badge(app, 'e3'), '135 lb/side');
 });
 
+test('rep-based exercises show the most reps in one set, with or without weight', () => {
+  const app = appWith({
+    category: 'Back',
+    history: [
+      session({ id: 'a', date: '2026-12-05', sets: { e15: [row(20, 12), row(0, 15)] } }),
+      session({ id: 'b', date: '2026-11-05', sets: { e15: [row(0, 30, { logged: false })] } }),
+    ],
+    sessionSets: { e15: [row(0, 14, { repsL: 16 }), row(0, 40, { logged: false })] },
+  });
+  assert.equal(badge(app, 'e15'), '20 lb'); // weight-based is still the default
+  app.run(`ex('e15').chartMetric = 'reps'; render()`);
+  assert.equal(badge(app, 'e15'), '16 reps');
+  app.run(`state.history = []; state.session.sets = {}; render()`);
+  assert.equal(badge(app, 'e15'), '—');
+});
+
+test('an exercise only ever logged at 0 lb shows reps without changing its setting', () => {
+  const app = appWith({
+    category: 'Back',
+    history: [session({ id: 'a', date: '2026-12-05', sets: { e15: [row(0, 1)] } })],
+  });
+  assert.equal(badge(app, 'e15'), '1 rep');
+  app.run(`state.history[0].sets.e15[0].reps = 11; render()`);
+  assert.equal(badge(app, 'e15'), '11 reps');
+  // Assisted: 0 lb is a real weight PR (no assistance).
+  app.run(`ex('e15').assisted = true; render()`);
+  assert.equal(badge(app, 'e15'), '0 lb');
+});
+
 test('the logger shows the 5 most recent previous sessions', () => {
   const history = Array.from({ length: 7 }, (_, i) =>
     session({

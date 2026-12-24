@@ -119,4 +119,5 @@ Turning it on for an exercise that already has history fills in each past sessio
 - **Less scrolling.** Exercises and previous sessions are compact lists. The Today banner is gone; the date sits above the title.
 - **Logger.** The exercise name and Back button stay at the top while you scroll. The + / − and check-off buttons are bigger, and a completed set is tinted green.
 - **History.** The set count moved under the date, and Delete is a trash icon (it still asks first). Settings shows a colored dot beside the sync status.
+- **Best for rep-based exercises.** On Today, **Best** shows the most reps in one set (e.g. "15 reps") for exercises set to **Rep-based** in Edit exercise, and for any exercise only ever logged without weight.
 - No change to stored data, sync, PR rules or defaults.
