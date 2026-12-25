@@ -159,12 +159,43 @@ function nextFirstBadge(e) {
 
 function lastInfo(id) {
   const h = recent(id)[0];
-  if (h)
+  if (h) {
+    if (repsOnly(ex(id), h.sets[id])) return repsText(h.sets[id].filter((s) => s.logged));
     return h.sets[id]
       .filter((s) => s.logged)
       .map((s) => fmt(s))
       .join(' · ');
+  }
   return ex(id)?.previous || 'No previous sets yet';
+}
+
+// Bodyweight sets (0 lb throughout) read as reps alone. On an assisted exercise 0 lb is a real load.
+function repsOnly(e, rows) {
+  return !assisted(e) && rows.length > 0 && rows.every((s) => !Number(s.weight));
+}
+
+const repCount = (s) => (s.repsL != null ? `${s.reps}/${s.repsL}` : `${s.reps}`);
+
+function repsText(rows) {
+  const text = rows.map(repCount).join(' · ');
+  return text + (text === '1' ? ' rep' : ' reps');
+}
+
+// One exercise's sets as HTML, the same on every screen. Each .oneset moves to the next line whole.
+// Plate-loaded: neighbouring sets with the same plates share one label ("8, 7, 6 × [45 + 25] / side").
+function setsHtml(e, rows) {
+  let parts;
+  if (plateLoaded(e)) {
+    const runs = [];
+    for (const s of rows) {
+      const plates = plateLabel(s);
+      if (runs.at(-1)?.plates === plates) runs.at(-1).reps.push(repCount(s));
+      else runs.push({ plates, reps: [repCount(s)] });
+    }
+    parts = runs.map((r) => `${r.reps.join(', ')} × [${r.plates}] / side`);
+  } else if (repsOnly(e, rows)) parts = [repsText(rows)];
+  else parts = rows.map((s) => fmt(s) + ' lb');
+  return parts.map((p) => `<span class="oneset">${esc(p)}</span>`).join(' · ');
 }
 
 function fmt(s) {

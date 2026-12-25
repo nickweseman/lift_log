@@ -88,7 +88,7 @@ test('Add exercise form has the Track order checkbox right below Reps R/L', () =
   const order = html.indexOf('id="newTrackOrder"');
   assert.ok(rl > 0 && order > rl, 'Track order follows Reps R/L');
   assert.ok(order < html.indexOf('type="submit"'));
-  assert.match(html, /Track order \(FIRST, SECOND, THIRD \/ AFTER/);
+  assert.match(html, /<b>Track order<\/b><small>FIRST, SECOND, THIRD \/ AFTER/);
 });
 
 test('adding an exercise with Track order on gives it the FIRST / SECOND / THIRD picker', () => {

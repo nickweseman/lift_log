@@ -69,7 +69,12 @@ function sessionNotesTab() {
     .join('');
   const empty =
     !showCurrent && !items.length
-      ? `<div class="card desc">${notesCatFilter === 'all' ? 'No overall session notes yet. Add one on the Today screen during a workout, or tap Edit on any past session in History.' : `No session notes for ${esc(notesCatFilter)} yet.`}</div>`
+      ? emptyState(
+          'note',
+          notesCatFilter === 'all'
+            ? 'No overall session notes yet. Add one on the Today screen during a workout, or tap Edit on any past session in History.'
+            : `No session notes for ${esc(notesCatFilter)} yet.`,
+        )
       : '';
   return `${filterBar}<div class="section">Overall session notes</div>${currentCard}${cards}${empty}`;
 }
@@ -86,7 +91,10 @@ function gymsTab() {
         })
         .join('') +
       '</div>'
-    : '<div class="card desc">No gyms added yet. Add a Planet Fitness location to keep notes on that gym and its specific equipment.</div>';
+    : emptyState(
+        'dumbbell',
+        'No gyms added yet. Add a Planet Fitness location to keep notes on that gym and its specific equipment.',
+      );
   return `<div class="section">Your gyms</div>${list}<button class="btn full" onclick="openAddGym()">${icon('plus')}Add gym</button>`;
 }
 
@@ -298,6 +306,9 @@ function gymDetail() {
               `<div class="card note-card"><div class="row"><b class="grow">${esc(q.name)}</b><button class="btn subtle small" onclick="openEditEquip('${q.id}')">Edit</button><button class="btn danger small iconbtn" onclick="deleteEquipNote('${q.id}')" aria-label="Remove ${esc(q.name)}">${icon('trash')}</button></div>${(q.notes || '').trim() ? `<div class="note-body">${esc(q.notes)}</div>` : ''}</div>`,
           )
           .join('')
-      : '<div class="card desc">No equipment listed for this gym yet. Tap above to pick from your equipment list or add a custom piece.</div>'
+      : emptyState(
+          'dumbbell',
+          'No equipment listed for this gym yet. Tap above to pick from your equipment list or add a custom piece.',
+        )
   }`;
 }

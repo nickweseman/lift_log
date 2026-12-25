@@ -74,6 +74,15 @@ strong {
 }
 
 /* ---- Page frame ---- */
+/* Keeps scrolled text from showing behind the phone's clock and battery (installed app only). */
+body::before {
+  content: '';
+  position: fixed;
+  z-index: 9;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top);
+  background: var(--bg);
+}
 .app {
   max-width: 650px;
   margin: auto;
@@ -244,6 +253,26 @@ strong {
 .list > :not(:first-child) {
   border-top: 1px solid var(--line);
 }
+.card > p:last-child {
+  margin-bottom: 0;
+}
+.empty {
+  padding: 28px 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.empty .icon {
+  width: 28px;
+  height: 28px;
+  opacity: 0.75;
+}
+.empty p {
+  margin: 8px auto 0;
+  max-width: 300px;
+  text-wrap: balance;
+}
 .line {
   border-top: 1px solid var(--line);
   margin: 14px 0;
@@ -308,6 +337,32 @@ strong {
   font-size: 13px;
 }
 
+/* Notes sub-tabs: one neutral switch, so the lime filter chip below is the only highlight. */
+.notes-tabs {
+  gap: 4px;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+.notes-tabs .group {
+  min-height: 54px;
+  padding: 8px 10px;
+  text-align: center;
+  background: transparent;
+  border-color: transparent;
+}
+.notes-tabs .group strong {
+  color: var(--muted);
+}
+.notes-tabs .group.active {
+  background: var(--surface);
+  border-color: var(--line-strong);
+}
+.notes-tabs .group.active strong {
+  color: var(--white);
+}
+
 /* ---- Exercise and gym lists ---- */
 .ex {
   display: flex;
@@ -357,6 +412,9 @@ strong {
   font-size: 15px;
   font-weight: 650;
   text-align: right;
+}
+.prlist .pill[data-empty] {
+  display: none;
 }
 .prlist .pill::before {
   content: 'Best';
@@ -490,6 +548,31 @@ strong {
 .rules .tag {
   margin-bottom: 4px;
 }
+.steps {
+  margin: 6px 0 14px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+.steps > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.7fr;
+  padding: 8px 14px;
+}
+.steps > div + div {
+  border-top: 1px solid var(--line-strong);
+}
+.steps span:first-child {
+  color: var(--white);
+  font-weight: 600;
+}
+.steps span:last-child {
+  text-align: right;
+}
+/* One set (or one run of sets on the same plates): wraps to the next line whole. */
+.oneset {
+  display: inline-block;
+}
 
 /* ---- Logger: previous sessions ---- */
 .historycard {
@@ -528,6 +611,21 @@ strong {
 }
 .goup b:first-child {
   color: var(--lime);
+}
+
+/* ---- Logger: exercise details ---- */
+.detailrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 66px;
+  padding: 10px 12px 10px 16px;
+}
+.detailrow b {
+  font-size: 15px;
+}
+.detailrow + .ex {
+  min-height: 56px;
 }
 
 /* ---- Logger: set rows ---- */
@@ -619,6 +717,16 @@ strong {
   border-color: var(--lime);
   color: var(--on-lime);
 }
+/* Plate rows are two lines tall: every control in the row matches. */
+.plate-row .stepper,
+.plate-row .logged,
+.plate-row .plate-picker {
+  height: auto;
+  min-height: 58px;
+}
+.plate-row .stepper button {
+  height: 56px;
+}
 .logged.remove {
   border-color: transparent;
   color: var(--danger);
@@ -666,6 +774,15 @@ strong {
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-md);
+}
+.select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  text-overflow: ellipsis;
+  background: var(--surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a2a8bb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 12px center / 18px;
 }
 .field::placeholder {
   color: #969db1;
@@ -716,7 +833,26 @@ textarea.field {
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--lime);
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1.5px solid #6d7488;
+  border-radius: 6px;
+}
+.checkopt input:checked {
+  border-color: var(--lime);
+  background: var(--lime)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317200e' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 12.5l4.2 4.2L18.5 8'/%3E%3C/svg%3E")
+    center / 16px;
+}
+.checkopt b {
+  display: block;
+  font-weight: 600;
+}
+.checkopt small {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 12.5px;
 }
 .scroll {
   display: flex;

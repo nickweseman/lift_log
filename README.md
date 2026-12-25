@@ -121,3 +121,12 @@ Turning it on for an exercise that already has history fills in each past sessio
 - **History.** The set count moved under the date, and Delete is a trash icon (it still asks first). Settings shows a colored dot beside the sync status.
 - **Best for rep-based exercises.** On Today, **Best** shows the most reps in one set (e.g. "15 reps") for exercises set to **Rep-based** in Edit exercise, and for any exercise only ever logged without weight.
 - No change to stored data, sync, PR rules or defaults.
+
+## V18: Second polish pass
+
+- **Sets read the same everywhere.** Bodyweight sets show reps alone ("17 · 12 · 12 reps", not "17 × 0 lb"); sets on the same plates share one label ("8, 7, 6 × [45 + 25] / side"); a set never breaks across two lines.
+- **History by month.** Sessions sit under month headings, and each date shows its weekday.
+- **Training rules.** The warm-up steps are a small table: reps, percent, rest.
+- **Forms.** Checkboxes and dropdowns match the app, and each exercise option has its explanation on a second line.
+- **Smaller fixes.** Exercise details is a tidy list, Notes has a neutral tab switch, empty screens have an icon, and Save & finish turns green once a set is logged.
+- No change to stored data, sync, PR rules or defaults.

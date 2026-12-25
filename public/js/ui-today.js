@@ -38,8 +38,18 @@ function openEx(id) {
   window.scrollTo(0, 0);
 }
 
+function warmupSteps(steps) {
+  return `<div class="steps">${steps.map((s) => `<div>${s.map((x) => `<span>${x}</span>`).join('')}</div>`).join('')}</div>`;
+}
+
 function rules() {
-  return `<div class="section">Training rules</div><div class="card"><div class="rules"><div class="tag">Warm-up</div><b>First main exercise:</b><br>10 reps @ 25% → <b>30 sec rest</b><br>5 reps @ 50% → <b>30–60 sec rest</b><br>3 reps @ 75% → <b>60–90 sec rest</b><br>Then begin working sets.<br><br><b>Related exercises:</b><br>5 reps @ 50% → <b>30–60 sec rest</b><br>Then begin working sets.<div class="line"></div><div class="tag">Working sets</div>Do <b>3–4 hard sets</b> with the same weight, staying within <b>5–10 reps</b>. Stop when your last set reaches 5 reps, or when the 6th rep is such a grind that you’re pretty sure another set would fall below 5 reps.</div></div>`;
+  return `<div class="section">Training rules</div><div class="card"><div class="rules"><div class="tag">Warm-up</div><b>First main exercise</b>${warmupSteps(
+    [
+      ['10 reps', '@ 25%', '30 sec rest'],
+      ['5 reps', '@ 50%', '30–60 sec rest'],
+      ['3 reps', '@ 75%', '60–90 sec rest'],
+    ],
+  )}<b>Related exercises</b>${warmupSteps([['5 reps', '@ 50%', '30–60 sec rest']])}<div class="muted">Then begin working sets.</div><div class="line"></div><div class="tag">Working sets</div>Do <b>3–4 hard sets</b> with the same weight, staying within <b>5–10 reps</b>. Stop when your last set reaches 5 reps, or when the 6th rep is such a grind that you’re pretty sure another set would fall below 5 reps.</div></div>`;
 }
 
 function catPicker() {
@@ -50,7 +60,21 @@ function listing() {
   const matches = sortExercises(
     state.exercises.filter((e) => !e.archived && groups(e).includes(state.category)),
   );
-  return `<div class="section">${esc(state.category || 'Choose a body part')} ${state.category ? '<span class="tiny">· ' + matches.length + (matches.length === 1 ? ' exercise' : ' exercises') + '</span>' : ''}</div>${!state.category ? '<div class="card desc">Choose one of the four body-part groups above to see its compatible exercises.</div>' : '<div class="list prlist">' + matches.map((e) => `<button class="ex" onclick="openEx('${e.id}')"><div class="grow"><div class="exname">${exerciseTitle(e)}${nextFirstBadge(e)}</div><div class="exsmall">Last: ${esc(lastInfo(e.id))}</div></div><span class="pill" title="Best logged (PR)">${esc(bestLabel(e))}</span>${icon('chevron')}</button>`).join('') + `</div><button class="btn subtle full" onclick="openAdd()">${icon('plus')}Add exercise</button>`}`;
+  return `<div class="section">${esc(state.category || 'Choose a body part')} ${state.category ? '<span class="tiny">· ' + matches.length + (matches.length === 1 ? ' exercise' : ' exercises') + '</span>' : ''}</div>${
+    !state.category
+      ? emptyState(
+          'dumbbell',
+          'Choose one of the four body-part groups above to see its compatible exercises.',
+        )
+      : '<div class="list prlist">' +
+        matches
+          .map(
+            (e) =>
+              `<button class="ex" onclick="openEx('${e.id}')"><div class="grow"><div class="exname">${exerciseTitle(e)}${nextFirstBadge(e)}</div><div class="exsmall">Last: ${esc(lastInfo(e.id))}</div></div><span class="pill" title="Best logged (PR)"${bestLabel(e) === '—' ? ' data-empty' : ''}>${esc(bestLabel(e))}</span>${icon('chevron')}</button>`,
+          )
+          .join('') +
+        `</div><button class="btn subtle full" onclick="openAdd()">${icon('plus')}Add exercise</button>`
+  }`;
 }
 
 function todaysLogged() {
@@ -58,7 +82,7 @@ function todaysLogged() {
     .map(([id, rows]) => ({ id, rows: rows.filter((r) => r.logged) }))
     .filter((x) => x.rows.length);
   if (!entries.length) return '';
-  return `<div class="section">Today's logged exercises <span class="tiny">· ${loggedCount()} set${loggedCount() === 1 ? '' : 's'}</span></div><div class="card logged-today-list">${entries.map(({ id, rows }) => `<div class="today-entry"><div class="today-entry-copy"><b>${exerciseTitle(ex(id), id)}</b><div class="tiny">${rows.length} completed set${rows.length === 1 ? '' : 's'} · ${rows.map((r) => (plateLoaded(ex(id)) ? esc(plateLabel(r) + ' / side · ' + r.reps + ' reps') : esc(fmt(r)) + ' lb')).join(' · ')}</div>${tracksOrder(ex(id) || { name: '' }) ? `<div class="tiny">${orderLabel(sessionOrder(id))}</div>` : ''}</div><button class="btn subtle small" onclick="openEx('${id}')" aria-label="Edit today's ${esc(fullName(ex(id)) || id)} sets">Edit</button></div>`).join('')}</div><p class="tiny">Tap Edit to adjust weights or reps, check or uncheck sets, or add or remove sets. All edits sync automatically.</p>`;
+  return `<div class="section">Today’s logged exercises <span class="tiny">· ${loggedCount()} set${loggedCount() === 1 ? '' : 's'}</span></div><div class="card logged-today-list">${entries.map(({ id, rows }) => `<div class="today-entry"><div class="today-entry-copy"><b>${exerciseTitle(ex(id), id)}</b><div class="tiny">${setsHtml(ex(id), rows)}</div>${tracksOrder(ex(id) || { name: '' }) ? `<div class="tiny">${orderLabel(sessionOrder(id))}</div>` : ''}</div><button class="btn subtle small" onclick="openEx('${id}')" aria-label="Edit today's ${esc(fullName(ex(id)) || id)} sets">Edit</button></div>`).join('')}</div><p class="tiny">Tap Edit to adjust weights or reps, check or uncheck sets, or add or remove sets. All edits sync automatically.</p>`;
 }
 
 function savedToday() {
@@ -73,7 +97,7 @@ function savedToday() {
         )
           .map(
             ([id, arr]) =>
-              `<div class="today-entry"><div class="today-entry-copy"><b>${exerciseTitle(ex(id), id)}</b><div class="tiny">${arr.map((r) => (plateLoaded(ex(id)) ? esc(plateLabel(r) + ' / side · ' + r.reps + ' reps') : esc(fmt(r)) + ' lb')).join(' · ')}</div></div></div>`,
+              `<div class="today-entry"><div class="today-entry-copy"><b>${exerciseTitle(ex(id), id)}</b><div class="tiny">${setsHtml(ex(id), arr)}</div></div></div>`,
           )
           .join('')}</div>`,
     )
@@ -96,7 +120,7 @@ function sessionNoteBlock() {
 }
 
 function home() {
-  return `${syncWarning()}${todaysLogged()}${savedToday()}${catPicker()}${listing()}${sessionNoteBlock()}${rules()}<button class="btn full finish" onclick="finish()">Save &amp; finish this session</button>`;
+  return `${syncWarning()}${todaysLogged()}${savedToday()}${catPicker()}${listing()}${sessionNoteBlock()}${rules()}<button class="btn full finish ${loggedCount() ? '' : 'subtle'}" onclick="finish()">Save &amp; finish this session</button>`;
 }
 
 function finish() {

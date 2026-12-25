@@ -26,3 +26,8 @@ const ICONS = {
 function icon(name) {
   return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${ICONS[name]}"/></svg>`;
 }
+
+// Card shown where a list has nothing in it yet. text is trusted HTML: esc() any user text first.
+function emptyState(name, text) {
+  return `<div class="card empty">${icon(name)}<p>${text}</p></div>`;
+}

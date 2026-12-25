@@ -21,6 +21,13 @@ Export → Import data move and its checks, and what was verified locally.
 - Open, by the user's choice: retiring Netlify. The user will say when; until then leave it untouched (checklist
   at the end of docs/cloudflare-migration.md).
 
+### Session log 2026-12-25 (second polish pass; see git log for whether it is committed and pushed)
+- User request: "spend some time making lift log look more polished". Look only; README V18 lists what the user sees.
+- `setsHtml(e, rows)` in `progress.js` is the ONE way to show an exercise's sets (Today, History, logger); don't format
+  sets by hand. `repsOnly()` drops "× 0 lb" for bodyweight sets, never for assisted exercises.
+- `emptyState(icon, html)` in `icons.js` for empty lists. Checkboxes and `.select` are drawn in `app.css`.
+- Checked in the in-app browser at 390 px with the 2026-12-10 backup, no cloud; not checked on a real phone.
+
 ### Session log 2026-12-24 (visual refresh; see git log for whether it is committed and pushed)
 - User request: "spend some time making lift log look more polished like a professional app". Look only: no data, sync,
   PR-rule or default changes. README V17 lists what the user sees.
@@ -209,7 +216,7 @@ Everything below was DEPLOYED on Netlify: the last Netlify production deploy (20
   Node `vm` with a fake DOM/localStorage/fetch/timers. `sync-blobs-integration.test.mjs` runs the sync
   handler against the real `@netlify/blobs` library on its local `BlobsServer` (temp folder, never Netlify).
   `sync-r2.test.mjs` runs the Pages Function on an in-memory R2 bucket; `sync-code.test.mjs` the app side of the code.
-- `README.md`: user-facing notes and the version history (V3–V17).
+- `README.md`: user-facing notes and the version history (V3–V18).
 - `docs/cloudflare-migration.md`: hosting settings, migration runbook, and what was verified.
 
 ## How the app works

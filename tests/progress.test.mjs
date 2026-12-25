@@ -189,3 +189,44 @@ test('regressionProgress flags lower top weight, then fewer reps at the old top 
   });
   assert.equal(same.json(`regressionProgress('e9', previousBenchmark('e9'))`), null);
 });
+
+test('setsHtml: weights per set, reps alone for bodyweight, same plates grouped', () => {
+  const app = loadApp();
+  const text = (e, rows) =>
+    app
+      .run(`setsHtml(${JSON.stringify(e)}, ${JSON.stringify(rows)})`)
+      .replace(/<\/?span[^>]*>/g, '');
+  const plain = { id: 'x', name: 'Row' };
+  assert.equal(
+    text(plain, [
+      { weight: 100, reps: 8 },
+      { weight: 90, reps: 7, repsL: 6 },
+    ]),
+    '8 × 100 lb · 7/6 × 90 lb',
+  );
+  assert.equal(
+    text(plain, [
+      { weight: 0, reps: 17 },
+      { weight: 0, reps: 12 },
+    ]),
+    '17 · 12 reps',
+  );
+  assert.equal(text(plain, [{ weight: 0, reps: 1 }]), '1 rep');
+  // One weighted set: every set keeps its weight. Assisted: 0 lb of assistance is a real load.
+  assert.equal(
+    text(plain, [
+      { weight: 0, reps: 9 },
+      { weight: 5, reps: 8 },
+    ]),
+    '9 × 0 lb · 8 × 5 lb',
+  );
+  assert.equal(text({ ...plain, assisted: true }, [{ weight: 0, reps: 5 }]), '5 × 0 lb');
+  assert.equal(
+    text({ ...plain, plateLoaded: true }, [
+      { weight: 70, plates: [45, 25], reps: 8 },
+      { weight: 70, plates: [45, 25], reps: 7 },
+      { weight: 45, plates: [45], reps: 10 },
+    ]),
+    '8, 7 × [45 + 25] / side · 10 × [45] / side',
+  );
+});

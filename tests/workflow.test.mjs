@@ -62,7 +62,7 @@ test('Today screen shows plates for plate-loaded sets and lb for the rest', () =
     },
   });
   const view = app.el('view').innerHTML;
-  assert.match(view, /45 \+ 45 \/ side · 10 reps/);
+  assert.match(view, /10 × \[45 \+ 45\] \/ side/);
   assert.match(view, /8 × 100 lb/);
   assert.doesNotMatch(view, /10 × 90 lb/);
 });
