@@ -280,7 +280,7 @@ Everything below was DEPLOYED on Netlify: the last Netlify production deploy (20
   `export PATH="/c/Program Files/nodejs:/c/Users/nickw/AppData/Roaming/npm:$PATH"`; PowerShell
   `$env:Path = "C:\Program Files\nodejs;C:\Users\nickw\AppData\Roaming\npm;$env:Path"`.
 - `npm install`; `npm test` (node:test, no browser needed); `npm run format` / `npm run format:check` (Prettier).
-- Local Cloudflare stack (site + function + local R2, real Workers runtime): `npm run dev:cf` → http://localhost:8788,
+- Local Cloudflare stack (site + function + local R2, real Workers runtime): `npm run dev:cf` → http://localhost:8789,
   sync code `local-dev-sync-code-123456` (local only), data in `.wrangler/state` (git-ignored). Uses
   `npx wrangler@4`. Stop it by its process: the `workerd` child can outlive the shell and keep the port.
 - Local preview without cloud sync: `python -m http.server 8000 --directory public`, then open

@@ -8,7 +8,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "sw:stamp": "node scripts/sw-stamp.mjs",
-    "dev:cf": "npx --yes wrangler@4 pages dev public --r2=LIFT_LOG_DATA=pf-workouts-v2 --binding SYNC_TOKEN=local-dev-sync-code-123456 --persist-to .wrangler/state",
+    "dev:cf": "npx --yes wrangler@4 pages dev public --port 8789 --r2=LIFT_LOG_DATA=pf-workouts-v2 --binding SYNC_TOKEN=local-dev-sync-code-123456 --persist-to .wrangler/state",
     "netlify:deploy:preview": "npm test && netlify deploy",
     "netlify:deploy": "npm test && netlify deploy --prod"
   },

@@ -14,7 +14,7 @@ Hosting: Cloudflare Pages (static `public/` plus one Pages Function, `/api/sync`
 npm install
 npm test              # unit tests (Node's built-in test runner)
 npm run format        # Prettier
-npm run dev:cf        # local Cloudflare stack: site + function + local R2, http://localhost:8788, sync code local-dev-sync-code-123456
+npm run dev:cf        # local Cloudflare stack: site + function + local R2, http://localhost:8789, sync code local-dev-sync-code-123456
 python -m http.server 8000 --directory public   # static-only preview (cloud sync shows offline)
 ```
 
