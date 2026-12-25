@@ -21,12 +21,19 @@ Export → Import data move and its checks, and what was verified locally.
 - Open, by the user's choice: retiring Netlify. The user will say when; until then leave it untouched (checklist
   at the end of docs/cloudflare-migration.md).
 
-### Session log 2026-12-25 (second polish pass; see git log for whether it is committed and pushed)
+### Session log 2026-12-25 (second polish pass; pushed to `master` = deployed; code commit d067d4f)
 - User request: "spend some time making lift log look more polished". Look only; README V18 lists what the user sees.
 - `setsHtml(e, rows)` in `progress.js` is the ONE way to show an exercise's sets (Today, History, logger); don't format
   sets by hand. `repsOnly()` drops "× 0 lb" for bodyweight sets, never for assisted exercises.
 - `emptyState(icon, html)` in `icons.js` for empty lists. Checkboxes and `.select` are drawn in `app.css`.
-- Checked in the in-app browser at 390 px with the 2026-12-10 backup, no cloud; not checked on a real phone.
+- History uses `monthLabel()` / `dayLabel()` (`ui-history-settings.js`); other screens still use `date()`.
+- Text removed on purpose: "N completed sets" per logged exercise, the plate-loaded tip in Exercise details, and one
+  of the two "Then begin working sets" lines.
+- Checked in the in-app browser at 390 px with the 2026-12-10 backup, no cloud. 215/215 tests, `format:check` clean.
+- Pushed on the user's "Push and deploy"; the Cloudflare Pages check on d067d4f reported success. `gh` is not
+  installed here: read `https://api.github.com/repos/nickweseman/lift_log/commits/<sha>/check-runs` with curl.
+- Open: the user checks on the phone: Settings shows Synced; History has month headings (if not, fully close and
+  reopen the app); no text shows behind the clock when scrolling (`body::before` in `app.css`, untested on a phone).
 
 ### Session log 2026-12-24 (visual refresh; see git log for whether it is committed and pushed)
 - User request: "spend some time making lift log look more polished like a professional app". Look only: no data, sync,
