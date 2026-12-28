@@ -21,9 +21,9 @@ Export → Import data move and its checks, and what was verified locally.
 - Open, by the user's choice: retiring Netlify. The user will say when; until then leave it untouched (checklist
   at the end of docs/cloudflare-migration.md).
 
-### Session log 2026-12-28 (issue #1, maker-checker loop test; branch `mc/issue-1`, not deployed until merged)
-- The Today picker heading (`catPicker()` in `ui-today.js`) reads "Choose a body part TEST", as issue #1 asks. Text only;
-  the "Choose a body part" title of the empty exercise list below it is unchanged. Compared before/after in headless Edge.
+### Session log 2026-12-28 (issues #1 and #3, maker-checker loop test; branch `mc/issue-3`, not deployed until merged)
+- The Today picker heading (`catPicker()` in `ui-today.js`) reads "Choose a body part". Issue #1 had added "TEST" to it;
+  issue #3 took that off. Text only. (Before issue #1 it read "Which body part are we working out today?".)
 
 ### Session log 2026-12-25 (second polish pass; pushed to `master` = deployed; code commit d067d4f)
 - User request: "spend some time making lift log look more polished". Look only; README V18 lists what the user sees.
