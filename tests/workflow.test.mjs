@@ -15,7 +15,7 @@ const overlay = (app) => app.el('celebration').innerHTML;
 test('home screen renders the picker, rules and four nav tabs', () => {
   const app = appWith();
   const view = app.el('view').innerHTML;
-  assert.match(view, /Which body part are we working out today\?/);
+  assert.match(view, />Choose a body part TEST</);
   assert.match(view, /Training rules/);
   assert.equal((app.el('nav').innerHTML.match(/class="nav/g) || []).length, 4);
   assert.equal(app.el('title').textContent, 'Today’s workout');
