@@ -100,3 +100,11 @@ test('sw.js CACHE matches the precached files (run `npm run sw:stamp` after chan
     'A precached file changed but the service worker cache name did not: run `npm run sw:stamp`.',
   );
 });
+
+test('the equipment label after an exercise name is a visible box, not muted text (issue #5)', () => {
+  const rule = read(PUBLIC, 'css/app.css').match(/^\.machine \{([\s\S]*?)\}/m)[1];
+  assert.match(rule, /border: 1px solid #/);
+  assert.match(rule, /background: #/);
+  assert.match(rule, /padding: /);
+  assert.doesNotMatch(rule, /var\(--muted\)/);
+});

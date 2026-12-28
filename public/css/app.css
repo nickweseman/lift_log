@@ -423,10 +423,19 @@ body::before {
   font-size: 11px;
   font-weight: 500;
 }
+/* Equipment box after an exercise name: a border and fill of its own, so it never reads as set text. */
 .machine {
-  color: var(--muted);
-  font-size: 0.87em;
-  font-weight: 450;
+  display: inline-block;
+  max-width: 100%;
+  padding: 1px 7px;
+  border: 1px solid #454b5e;
+  border-radius: 6px;
+  background: #2e3445;
+  color: #dfe3f5;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 .nextfirst {
   padding: 1px 7px;
