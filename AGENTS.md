@@ -21,6 +21,12 @@ Export → Import data move and its checks, and what was verified locally.
 - Open, by the user's choice: retiring Netlify. The user will say when; until then leave it untouched (checklist
   at the end of docs/cloudflare-migration.md).
 
+### Session log 2026-12-28 (issue #5, maker-checker loop; branch `mc/issue-5`, not deployed until merged)
+- `.machine` in `app.css` is a bordered, filled box again (V14 colors; the 2026-12-24 visual refresh had made it plain
+  muted text). It covers every `exerciseTitle()` use: Today, History, logger heading, session editor. CSS only.
+- Keep the equipment boxed: the user could not pick it out during a workout. `tests/site.test.mjs` guards it.
+- Checked in headless Edge at 390 and 320 px with invented data; not checked on a real phone.
+
 ### Session log 2026-12-28 (issues #1 and #3, maker-checker loop test; branch `mc/issue-3`, not deployed until merged)
 - The Today picker heading (`catPicker()` in `ui-today.js`) reads "Choose a body part". Issue #1 had added "TEST" to it;
   issue #3 took that off. Text only. (Before issue #1 it read "Which body part are we working out today?".)
