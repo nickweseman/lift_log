@@ -21,6 +21,17 @@ Export → Import data move and its checks, and what was verified locally.
 - Open, by the user's choice: retiring Netlify. The user will say when; until then leave it untouched (checklist
   at the end of docs/cloudflare-migration.md).
 
+### Session log 2026-12-28 (Cloudflare Access added; dashboard/API only, no code changes)
+- User request: "put lift log behind the cloudflare access like my other apps".
+- Configured four Self-hosted Cloudflare Access applications using the account's reusable policies (`Nick only` and `AI bypass`), matching the user's other Cloudflare Pages + MCP apps:
+  1. **`Lift Log`** (`a600d519-5cf9-4971-ba86-4bc44d42911f`): whole-host custom domain + Pages production and preview `*.pages.dev` hostnames; reusable `Nick only` policy, One-time PIN only, instant auth (`auto_redirect_to_identity: true`), 730h (1-month) session, app launcher visible. Covers `/`, static assets, and `/oauth/authorize`.
+  2. **`Lift Log (MCP)`** (`41cfef5a-d6f8-491e-a375-2ec4004580b3`): `/mcp` on the custom domain; reusable `AI bypass` policy (hidden from app launcher). Protected by MCP dual auth (bearer or OAuth 2.1).
+  3. **`Lift Log (OAuth)`** (`fee1bb26-397f-490b-9fc0-db7afdcc8d16`): `/.well-known/oauth-*`, `/oauth/token`, `/oauth/register` on the custom domain; reusable `AI bypass` policy (hidden from app launcher).
+  4. **`Lift Log (Sync API)`** (`b9a014c1-3c73-4c2d-92da-7d75e23bbbfc`): `/api/sync` on the custom domain; reusable `AI bypass` policy (hidden from app launcher). Protected by `Authorization: Bearer <SYNC_TOKEN>` so the daily export automation and PWA sync keep working without Access redirects.
+- Deleted the now-redundant `lift (oauth authorize)` app (`45fd474c-c6f0-480e-bc08-2aa0438abc22`) after the whole-host app was live.
+- Verified externally (unauthenticated curl): `/` (custom domain and `pages.dev`) and `/oauth/authorize` → 302 to Access PIN; `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server` → 200; `/oauth/register` → 400 and `/oauth/token` → 401 (reach server, not 302); `POST /mcp` no-auth → 401 with `resource_metadata`; `GET /api/sync` no-auth → 401 Bearer.
+- Open: user signs in via One-time PIN on the custom domain in Edge and phone PWA to verify end-to-end.
+
 ### Session log 2026-12-28 (issue #5, maker-checker loop; branch `mc/issue-5`, not deployed until merged)
 - `.machine` in `app.css` is a bordered, filled box again (V14 colors; the 2026-12-24 visual refresh had made it plain
   muted text). It covers every `exerciseTitle()` use: Today, History, logger heading, session editor. CSS only.
@@ -326,8 +337,9 @@ Every Netlify deploy (production or draft) uses the same Netlify Blobs data.
 ## Decided: do not raise again
 The user considered and REJECTED these (2026-12-10). Don't propose them or build toward them:
 - Fixing two-device overwrites. Sync stays whole-document last write wins.
-- Accounts, logins or Cloudflare Access. (Changed 2026-12-19: the user ASKED for one shared sync code on
-  `/api/sync` for the Cloudflare host; that is built. Nothing beyond it.)
+- Accounts or logins. (Changed 2026-12-19: user asked for one shared sync code on `/api/sync`; changed 2026-12-28:
+  user asked to put Lift Log behind Cloudflare Access like their other apps, with bypasses on `/mcp`, OAuth machine
+  endpoints, and `/api/sync`.)
 
 ## Open items
 - History only grows. At about 100 KB/month the 5 MB ceiling is roughly four years away. Settings shows the size
