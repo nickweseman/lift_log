@@ -21,6 +21,10 @@ Export → Import data move and its checks, and what was verified locally.
 - Open, by the user's choice: retiring Netlify. The user will say when; until then leave it untouched (checklist
   at the end of docs/cloudflare-migration.md).
 
+### Session log 2026-12-30 (issue #7, maker-checker loop; branch `mc/issue-7`, not deployed until merged)
+- The Today picker heading (`catPicker()` in `ui-today.js`) now reads "Choose a body part 💪" (the fallback list
+  heading when no category is chosen remains "Choose a body part"). Text only; `public/sw.js` `CACHE` restamped.
+
 ### Session log 2026-12-28 (Cloudflare Access added; dashboard/API only, no code changes)
 - User request: "put lift log behind the cloudflare access like my other apps".
 - Configured four Self-hosted Cloudflare Access applications using the account's reusable policies (`Nick only` and `AI bypass`), matching the user's other Cloudflare Pages + MCP apps:
