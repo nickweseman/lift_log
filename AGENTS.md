@@ -21,6 +21,11 @@ Export → Import data move and its checks, and what was verified locally.
 - Open, by the user's choice: retiring Netlify. The user will say when; until then leave it untouched (checklist
   at the end of docs/cloudflare-migration.md).
 
+### Session log 2026-12-30 (issue #9, maker-checker loop; branch `mc/issue-9`, not deployed until merged)
+- The Today screen title now reads "Today’s workout 🏋️" in `public/js/main.js` (`labels.today`) and the initial
+  `<h1 id="title">` in `public/index.html`. The category-picker heading is unchanged. Text only; `public/sw.js`
+  `CACHE` restamped.
+
 ### Session log 2026-12-30 (issue #7, maker-checker loop; branch `mc/issue-7`, not deployed until merged)
 - The Today picker heading (`catPicker()` in `ui-today.js`) now reads "Choose a body part 💪" (the fallback list
   heading when no category is chosen remains "Choose a body part"). Text only; `public/sw.js` `CACHE` restamped.
