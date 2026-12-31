@@ -15,11 +15,12 @@ const overlay = (app) => app.el('celebration').innerHTML;
 test('home screen renders the picker, rules and four nav tabs', () => {
   const app = appWith();
   const view = app.el('view').innerHTML;
-  assert.match(view, />Choose a body part 💪</);
+  assert.match(view, />Choose a body part</);
   assert.match(view, />Choose a body part </);
+  assert.doesNotMatch(view, /💪/);
   assert.match(view, /Training rules/);
   assert.equal((app.el('nav').innerHTML.match(/class="nav/g) || []).length, 4);
-  assert.equal(app.el('title').textContent, 'Today’s workout 🏋️');
+  assert.equal(app.el('title').textContent, 'Today’s workout');
 });
 
 test('choosing a body part lists its exercises, sorted, without archived ones', () => {

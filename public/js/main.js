@@ -26,7 +26,7 @@ function eyebrowText() {
 
 function render() {
   const labels = {
-    today: 'Today’s workout 🏋️',
+    today: 'Today’s workout',
     notes: 'Notes',
     history: 'Workout history',
     settings: 'Settings',
