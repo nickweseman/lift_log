@@ -53,7 +53,7 @@ function rules() {
 }
 
 function catPicker() {
-  return `<div class="section">Choose a body part 💪</div><div class="grid">${CATS.map((c) => `<button class="group ${state.category === c ? 'active' : ''}" onclick="setCat('${c}')"><strong>${c}</strong><span>${groupCount(c)} exercise${groupCount(c) === 1 ? '' : 's'}</span></button>`).join('')}</div>`;
+  return `<div class="section">Choose a body part</div><div class="grid">${CATS.map((c) => `<button class="group ${state.category === c ? 'active' : ''}" onclick="setCat('${c}')"><strong>${c}</strong><span>${groupCount(c)} exercise${groupCount(c) === 1 ? '' : 's'}</span></button>`).join('')}</div>`;
 }
 
 function listing() {

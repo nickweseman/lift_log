@@ -108,3 +108,9 @@ test('the equipment label after an exercise name is a visible box, not muted tex
   assert.match(rule, /padding: /);
   assert.doesNotMatch(rule, /var\(--muted\)/);
 });
+
+test('index.html initial Today title has no emoji (issue #11)', () => {
+  const html = read(PUBLIC, 'index.html');
+  assert.match(html, /<h1 id="title">Today’s workout<\/h1>/);
+  assert.doesNotMatch(html, /🏋/);
+});
