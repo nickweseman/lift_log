@@ -259,13 +259,32 @@ test('Static bearer token works for initialize, tools/list, read tools, and writ
   const initJson = await initRes.json();
   assert.equal(initJson.result.protocolVersion, '2025-11-25');
 
-  // tools/list returns all 10 tools for static bearer
+  // tools/list returns all 11 tools for static bearer
   const listRes = await mcpRoute({
     request: mcpPost({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, STATIC_BEARER),
     env,
   });
   const listJson = await listRes.json();
-  assert.equal(listJson.result.tools.length, 10);
+  assert.equal(listJson.result.tools.length, 11);
+
+  const searchRes = await mcpRoute({
+    request: mcpPost(
+      {
+        jsonrpc: '2.0',
+        id: 9,
+        method: 'tools/call',
+        params: { name: 'search_workouts', arguments: { query: 'chest STRONG' } },
+      },
+      STATIC_BEARER,
+    ),
+    env,
+  });
+  const found = JSON.parse((await searchRes.json()).result.content[0].text);
+  assert.equal(found.results[0].id, 'h2');
+  assert.match(
+    found.results[0].text,
+    /Chest press.*: 10 × 115 lb, 10 × 115 lb, 10 × 115 lb \(Felt strong\)/,
+  );
 
   // get_summary verifies NEXT FIRST (e1 was older first than e0) and NEXT SECOND (e0 never second)
   const sumRes = await mcpRoute({
@@ -429,7 +448,7 @@ test('Full OAuth 2.1 flow: DCR -> PKCE S256 authorize -> token -> scope enforcem
     env,
   });
   const readTools = (await readList.json()).result.tools;
-  assert.equal(readTools.length, 6);
+  assert.equal(readTools.length, 7);
   assert.ok(!readTools.some((t) => t.name === 'update_session_note'));
 
   const deniedWrite = await mcpRoute({

@@ -53,6 +53,11 @@ Export → Import data move and its checks, and what was verified locally.
 - Keep the equipment boxed: the user could not pick it out during a workout. `tests/site.test.mjs` guards it.
 - Checked in headless Edge at 390 and 320 px with invented data; not checked on a real phone.
 
+### Session log 2027-01-01 (`search_workouts` MCP tool, requested by the user)
+- One text query over every saved workout (any age), exercises and gyms (`lib/search.mjs`, read scope). Returns
+  `{query, count, results: [{id, type, title, date, status, text}]}`. The index site's `search_all` reads it as it is, so
+  keep those field names.
+
 ### Session log 2026-12-28 (issues #1 and #3, maker-checker loop test; branch `mc/issue-3`, not deployed until merged)
 - The Today picker heading (`catPicker()` in `ui-today.js`) reads "Choose a body part". Issue #1 had added "TEST" to it;
   issue #3 took that off. Text only. (Before issue #1 it read "Which body part are we working out today?".)
@@ -93,7 +98,8 @@ Export → Import data move and its checks, and what was verified locally.
     9728/8414 metadata, rate-limited/capped RFC 7591 DCR, optional static client fallback, PKCE S256 + CSRF-protected
     `/oauth/authorize` consent screen without `form-action 'self'` CSP, rotating SHA-256-hashed refresh tokens with
     family-wide reuse revocation in R2 under `mcp-oauth/`), `lib/mcp-tools.mjs` (10 tools: 6 `lifts:read`
-    [`get_summary`, `list_exercises`, `get_exercise_history`, `list_sessions`, `get_session`, `list_gyms`] + 4
+    [`get_summary`, `list_exercises`, `get_exercise_history`, `list_sessions`, `get_session`, `list_gyms`, and
+    `search_workouts` since 2027-01-01] + 4
     `lifts:write` [`update_session_note`, `update_exercise_notes`, `upsert_gym`, `upsert_gym_equipment`] with
     `dailyBackup()`), `lib/mcp-server.mjs` (JSON-RPC 2.0, protocol versions `2025-11-25`, `2025-06-18`,
     `2025-03-26`, `2024-11-05`).
